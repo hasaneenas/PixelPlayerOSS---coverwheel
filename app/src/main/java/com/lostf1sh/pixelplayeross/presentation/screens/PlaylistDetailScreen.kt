@@ -41,7 +41,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
@@ -137,6 +136,8 @@ import com.lostf1sh.pixelplayeross.presentation.components.ExpressiveScrollBar
 import com.lostf1sh.pixelplayeross.presentation.components.animatedScrollbarInset
 import com.lostf1sh.pixelplayeross.ui.theme.LocalShowScrollbar
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
+import com.lostf1sh.pixelplayeross.presentation.components.CoverFlow
+import com.lostf1sh.pixelplayeross.presentation.components.rememberCoverFlowState
 import com.lostf1sh.pixelplayeross.presentation.components.SongInfoBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.TightWrapText
 import com.lostf1sh.pixelplayeross.presentation.components.resolveNavBarOccupiedHeight
@@ -331,6 +332,8 @@ fun PlaylistDetailScreen(
             .toImmutableList()
     }
 
+    val headerFlowState = rememberCoverFlowState()
+
     Scaffold(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -341,14 +344,47 @@ fun PlaylistDetailScreen(
                 title = { expanded ->
                     Column(if (expanded) Modifier.fillMaxWidth() else Modifier) {
                         if (expanded && hasRoomForCover && currentPlaylist != null) {
-                            PlaylistCover(
-                                playlist = currentPlaylist,
-                                playlistSongs = coverSongs,
-                                modifier = Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .padding(bottom = 16.dp),
-                                size = 168.dp
-                            )
+                            if (songsInPlaylist.isNotEmpty()) {
+                                // Cover Flow through the playlist in place of the cover collage.
+                                // Swipe to browse; tap the centre cover to play from that song.
+                                CoverFlow(
+                                    items = songsInPlaylist,
+                                    itemKey = { it.id },
+                                    state = headerFlowState,
+                                    maxItemSize = 168.dp,
+                                    reflectionColor = MaterialTheme.colorScheme.surface,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(236.dp)
+                                        .padding(bottom = 12.dp),
+                                    onActiveItemClick = { index ->
+                                        songsInPlaylist.getOrNull(index)?.let { song ->
+                                            playerViewModel.playSongs(
+                                                songsInPlaylist,
+                                                song,
+                                                currentPlaylist.name,
+                                                currentPlaylist.id
+                                            )
+                                        }
+                                    }
+                                ) { song, _ ->
+                                    SmartImage(
+                                        model = song.albumArtUriString,
+                                        contentDescription = song.title,
+                                        modifier = Modifier.fillMaxSize(),
+                                        targetSize = Size(480, 480)
+                                    )
+                                }
+                            } else {
+                                PlaylistCover(
+                                    playlist = currentPlaylist,
+                                    playlistSongs = coverSongs,
+                                    modifier = Modifier
+                                        .align(Alignment.CenterHorizontally)
+                                        .padding(bottom = 16.dp),
+                                    size = 168.dp
+                                )
+                            }
                         }
                         AutoScrollingText(
                             modifier = if (expanded) {
@@ -408,17 +444,6 @@ fun PlaylistDetailScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        enabled = !isSelectionMode && songsInPlaylist.isNotEmpty(),
-                        onClick = {
-                            navController.navigateSafely(Screen.PlaylistCoverFlow.createRoute(playlistId))
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ViewCarousel,
-                            contentDescription = stringResource(R.string.coverflow_cd_open)
-                        )
-                    }
                     IconButton(
                         enabled = !isSelectionMode,
                         onClick = {
