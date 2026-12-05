@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
@@ -407,6 +408,17 @@ fun PlaylistDetailScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        enabled = !isSelectionMode && songsInPlaylist.isNotEmpty(),
+                        onClick = {
+                            navController.navigateSafely(Screen.PlaylistCoverFlow.createRoute(playlistId))
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ViewCarousel,
+                            contentDescription = stringResource(R.string.coverflow_cd_open)
+                        )
+                    }
                     IconButton(
                         enabled = !isSelectionMode,
                         onClick = {

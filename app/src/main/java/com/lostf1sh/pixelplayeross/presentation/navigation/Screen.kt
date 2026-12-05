@@ -41,6 +41,9 @@ sealed class Screen(val route: String) {
     object  DailyMixScreen : Screen("daily_mix")
     object RecentlyPlayed : Screen("recently_played")
     object CoverFlow : Screen("cover_flow")
+    object PlaylistCoverFlow : Screen("playlist_cover_flow/{playlistId}") {
+        fun createRoute(playlistId: String) = "playlist_cover_flow/${android.net.Uri.encode(playlistId)}"
+    }
     object Stats : Screen("stats")
     object Recap : Screen("recap/{year}") {
         fun createRoute(year: Int) = "recap/$year"

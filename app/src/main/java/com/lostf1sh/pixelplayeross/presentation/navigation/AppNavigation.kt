@@ -56,6 +56,7 @@ import com.lostf1sh.pixelplayeross.presentation.screens.PaletteStyleSettingsScre
 import com.lostf1sh.pixelplayeross.presentation.screens.PlaylistDetailScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.RecentlyPlayedScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.CoverFlowScreen
+import com.lostf1sh.pixelplayeross.presentation.screens.PlaylistCoverFlowScreen
 
 import com.lostf1sh.pixelplayeross.presentation.screens.AboutScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.LicensesScreen
@@ -356,6 +357,27 @@ fun AppNavigation(
                         playerViewModel = playerViewModel,
                         navController = navController
                     )
+                }
+            }
+            composable(
+                route = Screen.PlaylistCoverFlow.route,
+                arguments = listOf(navArgument("playlistId") { type = NavType.StringType }),
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) { backStackEntry ->
+                val playlistId = backStackEntry.arguments?.getString("playlistId")
+                val playlistViewModel: PlaylistViewModel = hiltViewModel()
+                if (playlistId != null) {
+                    ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                        PlaylistCoverFlowScreen(
+                            playlistId = playlistId,
+                            navController = navController,
+                            playerViewModel = playerViewModel,
+                            playlistViewModel = playlistViewModel
+                        )
+                    }
                 }
             }
             composable(

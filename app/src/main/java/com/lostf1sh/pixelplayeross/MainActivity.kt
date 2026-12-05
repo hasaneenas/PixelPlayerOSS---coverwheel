@@ -712,6 +712,7 @@ class MainActivity : ComponentActivity() {
                 Screen.DailyMixScreen.route,
                 Screen.RecentlyPlayed.route,
                 Screen.CoverFlow.route,
+                Screen.PlaylistCoverFlow.route,
                 Screen.GenreDetail.route,
                 Screen.AlbumDetail.route,
                 Screen.ArtistDetail.route,

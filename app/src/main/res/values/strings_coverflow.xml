@@ -41,4 +41,29 @@
         <item quantity="one">Not enough %2$s albums, so %1$d record came from your whole library.</item>
         <item quantity="other">Not enough %2$s albums, so %1$d records came from your whole library.</item>
     </plurals>
+    <string name="coverflow_cd_shuffle_playlist">Shuffle playlist</string>
+    <string name="coverflow_loading">Loading…</string>
+    <string name="coverflow_playlist_empty">This playlist has no songs yet</string>
+    <string name="coverflow_now_playing">Now playing</string>
+    <string name="speed_dial_title">Speed dial</string>
+    <string name="speed_dial_cd_shuffle_all">Shuffle all songs</string>
+    <string name="speed_dial_cd_add">Pin to speed dial</string>
+    <string name="speed_dial_cd_open">Open %1$s</string>
+    <string name="speed_dial_open">Open</string>
+    <string name="speed_dial_move_earlier">Move earlier</string>
+    <string name="speed_dial_move_later">Move later</string>
+    <string name="speed_dial_pin">Pin</string>
+    <string name="speed_dial_unpin">Unpin</string>
+    <string name="speed_dial_add">Add</string>
+    <string name="speed_dial_add_hint">Pin songs, albums, artists or playlists</string>
+    <string name="speed_dial_picker_title">Pin to speed dial</string>
+    <string name="speed_dial_search">Search your library</string>
+    <string name="speed_dial_kind_songs">Songs</string>
+    <string name="speed_dial_kind_albums">Albums</string>
+    <string name="speed_dial_kind_artists">Artists</string>
+    <string name="speed_dial_kind_playlists">Playlists</string>
+    <plurals name="speed_dial_full">
+        <item quantity="one">Speed dial is full (%1$d pin). Unpin something to add more.</item>
+        <item quantity="other">Speed dial is full (%1$d pins). Unpin something to add more.</item>
+    </plurals>
 </resources>
