@@ -81,6 +81,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 private val Backdrop = Color(0xFF0B0B0C)
 
@@ -101,6 +113,16 @@ fun CoverFlowScreen(
     val isPlaying by remember(playerViewModel.stablePlayerState) {
         playerViewModel.stablePlayerState.map { it.isPlaying }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = false)
+
+    // Crate for random sets: albums with their tracks, running time and main genre.
+    val allSongs by playerViewModel.allSongsFlow.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { playerViewModel.loadSongsIfNeeded() }
+    val crate by produceState(initialValue = emptyList<CrateEntry>(), albums, allSongs) {
+        value = withContext(Dispatchers.Default) { buildCrate(albums, allSongs) }
+    }
+    val moodAlbumCounts = remember(crate) {
+        CrateMood.entries.associateWith { mood -> crate.count { mood.matches(it.genre) } }
+    }
 
     // Shelf order: artist, then year, then title.
     val shelf = remember(albums) {
@@ -129,6 +151,69 @@ fun CoverFlowScreen(
     }
 
     BackHandler(enabled = openAlbum != null) { openAlbumId = null }
+
+    // Random set ("dig"): pick a mood and a number of records, flip through the crate,
+    // then change any record or play the whole set.
+    var showDigPanel by remember { mutableStateOf(false) }
+    var digMood by rememberSaveable { mutableStateOf(CrateMood.Anything) }
+    var digCount by rememberSaveable { mutableIntStateOf(3) }
+    var digging by remember { mutableStateOf(false) }
+    var dugSoFar by remember { mutableStateOf<List<CrateEntry>>(emptyList()) }
+    var dealt by remember { mutableStateOf<DealtSet?>(null) }
+    var dealtMood by remember { mutableStateOf(CrateMood.Anything) }
+    var digJob by remember { mutableStateOf<Job?>(null) }
+    val averageAlbumMs = remember(crate, digMood) {
+        val pool = crate.filter { digMood.matches(it.genre) }.ifEmpty { crate }
+        if (pool.isEmpty()) 0L else pool.sumOf { it.durationMs } / pool.size
+    }
+    val setQueueName = stringResource(R.string.coverflow_set_queue_name)
+
+    fun startDig() {
+        if (crate.isEmpty()) return
+        showDigPanel = false
+        dealt = null
+        digJob?.cancel()
+        val mood = digMood
+        val count = digCount.coerceIn(1, crate.size)
+        digJob = scope.launch {
+            digging = true
+            dugSoFar = emptyList()
+            try {
+                val result = dealSet(crate, mood, count)
+                for (entry in result.picks) {
+                    // Flip through the crate to the record, then pull it out.
+                    val target = shelf.indexOfFirst { it.id == entry.album.id }
+                    if (target >= 0) {
+                        val distance = abs(target - flowState.currentIndex)
+                        flowState.animateToIndex(
+                            target,
+                            tween(
+                                durationMillis = (550 + distance * 18).coerceAtMost(1600),
+                                easing = FastOutSlowInEasing
+                            )
+                        )
+                    }
+                    delay(220)
+                    dugSoFar = dugSoFar + entry
+                    delay(420)
+                }
+                delay(300)
+                dealtMood = mood
+                dealt = result
+            } finally {
+                digging = false
+                dugSoFar = emptyList()
+            }
+        }
+    }
+
+    BackHandler(enabled = showDigPanel || digging || dealt != null) {
+        when {
+            digging -> digJob?.cancel()
+            dealt != null -> dealt = null
+            else -> showDigPanel = false
+        }
+    }
 
     val activeAlbum = shelf.getOrNull(flowState.currentIndex)
     val bottomInset = MiniPlayerHeight +
@@ -198,7 +283,17 @@ fun CoverFlowScreen(
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(
-                    enabled = shelf.isNotEmpty(),
+                    enabled = crate.isNotEmpty() && !digging,
+                    onClick = { showDigPanel = !showDigPanel }
+                ) {
+                    Icon(
+                        Icons.Rounded.AutoAwesome,
+                        contentDescription = stringResource(R.string.coverflow_cd_random_set),
+                        tint = Color.White
+                    )
+                }
+                IconButton(
+                    enabled = shelf.isNotEmpty() && !digging,
                     onClick = {
                         scope.launch { flowState.animateToIndex(shelf.indices.random()) }
                     }
@@ -298,6 +393,100 @@ fun CoverFlowScreen(
                         openAlbumId = null
                         navController.navigateSafely(Screen.AlbumDetail.createRoute(album.id))
                     }
+                )
+            }
+        }
+
+        // Mood + record-count panel, under the top bar.
+        AnimatedVisibility(
+            visible = showDigPanel,
+            enter = fadeIn(tween(160)) + scaleIn(initialScale = 0.92f, transformOrigin = TransformOrigin(1f, 0f)),
+            exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.92f, transformOrigin = TransformOrigin(1f, 0f)),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { showDigPanel = false }
+                    )
+            ) {
+                DigPanel(
+                    mood = digMood,
+                    onMoodChange = { digMood = it },
+                    count = digCount.coerceIn(1, crate.size.coerceIn(1, MaxSetSize)),
+                    onCountChange = { digCount = it },
+                    maxCount = crate.size,
+                    moodAlbumCounts = moodAlbumCounts,
+                    averageAlbumMs = averageAlbumMs,
+                    onDig = { startDig() },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 56.dp, end = 12.dp, start = 12.dp)
+                )
+            }
+        }
+
+        // While digging: block touches (a drag would cancel the dig) and show the pulls.
+        if (digging) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent().changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+            )
+            DigTray(
+                picked = dugSoFar,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(top = 60.dp)
+            )
+        }
+
+        // The dealt set.
+        AnimatedVisibility(
+            visible = dealt != null,
+            enter = fadeIn(tween(220)),
+            exit = fadeOut(tween(180)),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            var shownSet by remember { mutableStateOf<DealtSet?>(null) }
+            if (dealt != null) shownSet = dealt
+            shownSet?.let { set ->
+                RandomSetOverlay(
+                    set = set.picks,
+                    mood = dealtMood,
+                    filledFromAnyMood = set.filledFromAnyMood,
+                    canChange = crate.size > set.picks.size,
+                    bottomInset = bottomInset,
+                    onChange = { index ->
+                        val current = dealt ?: return@RandomSetOverlay
+                        val fresh = swapPick(crate, dealtMood, current.picks) ?: return@RandomSetOverlay
+                        dealt = current.copy(
+                            picks = current.picks.toMutableList().also { it[index] = fresh }
+                        )
+                    },
+                    onPlay = {
+                        val songs = set.picks.flatMap { it.songs }
+                        if (songs.isNotEmpty()) {
+                            playerViewModel.showAndPlaySong(songs.first(), songs, setQueueName)
+                        }
+                        dealt = null
+                        val firstIndex = shelf.indexOfFirst { it.id == set.picks.firstOrNull()?.album?.id }
+                        if (firstIndex >= 0) scope.launch { flowState.animateToIndex(firstIndex) }
+                    },
+                    onDigAgain = { startDig() },
+                    onClose = { dealt = null }
                 )
             }
         }

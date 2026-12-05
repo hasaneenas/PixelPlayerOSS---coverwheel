@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.components
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,10 +71,10 @@ class CoverFlowState(initialIndex: Int) {
     /** True while a drag or a settle animation is moving the flow. */
     val isMoving: Boolean get() = position.isRunning
 
-    suspend fun animateToIndex(index: Int) {
+    suspend fun animateToIndex(index: Int, animationSpec: AnimationSpec<Float> = SettleSpring) {
         position.animateTo(
             targetValue = index.coerceIn(0, (itemCount - 1).coerceAtLeast(0)).toFloat(),
-            animationSpec = SettleSpring
+            animationSpec = animationSpec
         )
     }
 

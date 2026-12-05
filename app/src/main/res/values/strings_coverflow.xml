@@ -13,4 +13,32 @@
         <item quantity="one">%1$d track</item>
         <item quantity="other">%1$d tracks</item>
     </plurals>
+    <string name="coverflow_cd_random_set">Deal a random set</string>
+    <string name="coverflow_mood_cozy">Cozy</string>
+    <string name="coverflow_mood_moody">Moody</string>
+    <string name="coverflow_mood_bright">Bright</string>
+    <string name="coverflow_mood_intense">Intense</string>
+    <string name="coverflow_mood_any">Any mood</string>
+    <string name="coverflow_about_minutes">about %1$d min</string>
+    <string name="coverflow_about_hours">about %1$d h</string>
+    <string name="coverflow_about_hours_minutes">about %1$d h %2$d min</string>
+    <string name="coverflow_dig">Dig</string>
+    <string name="coverflow_dig_again">Dig again</string>
+    <string name="coverflow_set_title">Your set</string>
+    <string name="coverflow_set_title_mood">%1$s set</string>
+    <string name="coverflow_play_set">Play the set</string>
+    <string name="coverflow_change">Change</string>
+    <string name="coverflow_set_queue_name">Random set</string>
+    <plurals name="coverflow_record_count">
+        <item quantity="one">%1$d record</item>
+        <item quantity="other">%1$d records</item>
+    </plurals>
+    <plurals name="coverflow_album_count">
+        <item quantity="one">%1$d album</item>
+        <item quantity="other">%1$d albums</item>
+    </plurals>
+    <plurals name="coverflow_filled_note">
+        <item quantity="one">Not enough %2$s albums, so %1$d record came from your whole library.</item>
+        <item quantity="other">Not enough %2$s albums, so %1$d records came from your whole library.</item>
+    </plurals>
 </resources>
