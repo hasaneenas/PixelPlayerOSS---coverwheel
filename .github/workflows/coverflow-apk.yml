@@ -9,7 +9,7 @@ on:
       - coverflow
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -49,3 +49,14 @@ jobs:
           path: app/build/outputs/apk/release/app-arm64-v8a-release.apk
           if-no-files-found: error
           compression-level: 0
+
+      - name: Publish as a release (direct APK download)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk PixelPlayerOSS-coverflow.apk
+          gh release delete coverflow-latest --yes --cleanup-tag || true
+          gh release create coverflow-latest PixelPlayerOSS-coverflow.apk \
+            --title "Cover Flow build" \
+            --notes "Latest build of the coverflow branch (${GITHUB_SHA::7}). Install PixelPlayerOSS-coverflow.apk." \
+            --target "$GITHUB_SHA"
