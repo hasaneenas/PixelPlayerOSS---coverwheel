@@ -55,6 +55,7 @@ import com.lostf1sh.pixelplayeross.presentation.screens.NavBarCornerRadiusScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PaletteStyleSettingsScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PlaylistDetailScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.RecentlyPlayedScreen
+import com.lostf1sh.pixelplayeross.presentation.screens.CoverFlowScreen
 
 import com.lostf1sh.pixelplayeross.presentation.screens.AboutScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.LicensesScreen
@@ -354,6 +355,20 @@ fun AppNavigation(
                     RecentlyPlayedScreen(
                         playerViewModel = playerViewModel,
                         navController = navController
+                    )
+                }
+            }
+            composable(
+                Screen.CoverFlow.route,
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    CoverFlowScreen(
+                        navController = navController,
+                        playerViewModel = playerViewModel
                     )
                 }
             }

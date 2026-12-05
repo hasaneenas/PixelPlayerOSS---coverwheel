@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coverflow_title">Cover Flow</string>
+    <string name="coverflow_cd_open">Open Cover Flow</string>
+    <string name="coverflow_cd_back">Back</string>
+    <string name="coverflow_cd_close">Close</string>
+    <string name="coverflow_cd_random">Jump to a random album</string>
+    <string name="coverflow_empty">No albums in your library yet</string>
+    <string name="coverflow_play">Play</string>
+    <string name="coverflow_pause">Pause</string>
+    <string name="coverflow_open_album">Open album</string>
+    <plurals name="coverflow_track_count">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+</resources>

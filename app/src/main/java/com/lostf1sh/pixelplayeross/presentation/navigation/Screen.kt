@@ -40,6 +40,7 @@ sealed class Screen(val route: String) {
 
     object  DailyMixScreen : Screen("daily_mix")
     object RecentlyPlayed : Screen("recently_played")
+    object CoverFlow : Screen("cover_flow")
     object Stats : Screen("stats")
     object Recap : Screen("recap/{year}") {
         fun createRoute(year: Int) = "recap/$year"

@@ -20,6 +20,12 @@ The OFL text is included in `app/src/main/assets/licenses/texts/OFL-1.1.txt`, ne
 
 Both files are read only on the device by the offline Smart Mix engine. The app makes no network request and runs no AI model to use them.
 
+## Adapted Source Code
+
+| File | Adapted from | License |
+| --- | --- | --- |
+| `app/src/main/java/com/lostf1sh/pixelplayeross/presentation/components/CoverFlow.kt` | Cover Flow layout maths ported from `https://github.com/ashishgogula/coverflow`, Copyright (c) 2026 Ashish Gogula | MIT |
+
 ## Native/Binary Runtime Artifacts
 
 | Artifact | APK native library | Upstream/source | License evidence |

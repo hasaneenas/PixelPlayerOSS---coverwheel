@@ -1,0 +1,439 @@
+package com.lostf1sh.pixelplayeross.presentation.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavController
+import coil.size.Size
+import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.model.Album
+import com.lostf1sh.pixelplayeross.presentation.components.CoverFlow
+import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
+import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
+import com.lostf1sh.pixelplayeross.presentation.components.VinylSleeve
+import com.lostf1sh.pixelplayeross.presentation.components.rememberCoverFlowState
+import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
+import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+private val Backdrop = Color(0xFF0B0B0C)
+
+/**
+ * Full-screen album browser: Cover Flow across the library, and a record that slides out
+ * of its sleeve when you open an album. The record spins while that album is playing.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+fun CoverFlowScreen(
+    navController: NavController,
+    playerViewModel: PlayerViewModel,
+) {
+    val albums by playerViewModel.albumsFlow.collectAsStateWithLifecycle()
+    val playingAlbumId by remember(playerViewModel.stablePlayerState) {
+        playerViewModel.stablePlayerState.map { it.currentSong?.albumId }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val isPlaying by remember(playerViewModel.stablePlayerState) {
+        playerViewModel.stablePlayerState.map { it.isPlaying }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
+
+    // Shelf order: artist, then year, then title.
+    val shelf = remember(albums) {
+        albums.sortedWith(
+            compareBy<Album>(
+                { (it.albumArtist?.takeIf(String::isNotBlank) ?: it.artist).lowercase() },
+                { it.year },
+                { it.title.lowercase() }
+            )
+        )
+    }
+
+    val flowState = rememberCoverFlowState()
+    val scope = rememberCoroutineScope()
+    var openAlbumId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val openAlbum = remember(openAlbumId, shelf) { shelf.firstOrNull { it.id == openAlbumId } }
+
+    // Start on the album that is playing, once the library has loaded.
+    var positioned by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(shelf.isNotEmpty()) {
+        if (!positioned && shelf.isNotEmpty()) {
+            val playingIndex = shelf.indexOfFirst { it.id == playingAlbumId }
+            if (playingIndex >= 0) flowState.snapToIndex(playingIndex)
+            positioned = true
+        }
+    }
+
+    BackHandler(enabled = openAlbum != null) { openAlbumId = null }
+
+    val activeAlbum = shelf.getOrNull(flowState.currentIndex)
+    val bottomInset = MiniPlayerHeight +
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Backdrop)
+    ) {
+        // Blurred art of the centred album as an ambient backdrop (blur needs Android 12+;
+        // on Android 11 the art is just dimmed).
+        AnimatedContent(
+            targetState = activeAlbum?.albumArtUriString,
+            transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(500)) },
+            label = "backdrop",
+            modifier = Modifier.fillMaxSize()
+        ) { art ->
+            if (art != null) {
+                SmartImage(
+                    model = art,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = 0.45f }
+                        .blur(60.dp),
+                    targetSize = Size(200, 200)
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Backdrop.copy(alpha = 0.55f),
+                        0.5f to Backdrop.copy(alpha = 0.75f),
+                        1f to Backdrop
+                    )
+                )
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(bottom = bottomInset)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { navController.popBackStack() }) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.coverflow_cd_back),
+                        tint = Color.White
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.coverflow_title),
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 20.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    enabled = shelf.isNotEmpty(),
+                    onClick = {
+                        scope.launch { flowState.animateToIndex(shelf.indices.random()) }
+                    }
+                ) {
+                    Icon(
+                        Icons.Rounded.Shuffle,
+                        contentDescription = stringResource(R.string.coverflow_cd_random),
+                        tint = Color.White
+                    )
+                }
+            }
+
+            if (shelf.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(R.string.coverflow_empty),
+                        color = Color.White.copy(alpha = 0.6f)
+                    )
+                }
+            } else {
+                CoverFlow(
+                    items = shelf,
+                    itemKey = { it.id },
+                    state = flowState,
+                    reflectionColor = Backdrop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    onActiveItemClick = { index -> openAlbumId = shelf[index].id }
+                ) { album, _ ->
+                    SmartImage(
+                        model = album.albumArtUriString,
+                        contentDescription = album.title,
+                        modifier = Modifier.fillMaxSize(),
+                        targetSize = Size(600, 600)
+                    )
+                }
+
+                AnimatedContent(
+                    targetState = activeAlbum,
+                    transitionSpec = {
+                        (fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 4 }) togetherWith
+                            (fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it / 6 })
+                    },
+                    contentKey = { it?.id },
+                    label = "albumTitle",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                ) { album ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = album?.title.orEmpty(),
+                            color = Color.White,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = album?.artist.orEmpty(),
+                            color = Color.White.copy(alpha = 0.65f),
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+
+        // Opened album: the record slides out of its sleeve.
+        AnimatedVisibility(
+            visible = openAlbum != null,
+            enter = fadeIn(tween(200)),
+            exit = fadeOut(tween(200)),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            // Keep showing the last album while the exit animation runs.
+            var shown by remember { mutableStateOf<Album?>(null) }
+            if (openAlbum != null) shown = openAlbum
+            shown?.let { album ->
+                OpenAlbumOverlay(
+                    album = album,
+                    isThisAlbumPlaying = playingAlbumId == album.id && isPlaying,
+                    isThisAlbumLoaded = playingAlbumId == album.id,
+                    bottomInset = bottomInset,
+                    onDismiss = { openAlbumId = null },
+                    onPlay = { playerViewModel.playAlbum(album) },
+                    onPlayPause = { playerViewModel.playPause() },
+                    onOpenAlbum = {
+                        openAlbumId = null
+                        navController.navigateSafely(Screen.AlbumDetail.createRoute(album.id))
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OpenAlbumOverlay(
+    album: Album,
+    isThisAlbumPlaying: Boolean,
+    isThisAlbumLoaded: Boolean,
+    bottomInset: androidx.compose.ui.unit.Dp,
+    onDismiss: () -> Unit,
+    onPlay: () -> Unit,
+    onPlayPause: () -> Unit,
+    onOpenAlbum: () -> Unit,
+) {
+    // Slide the record out a moment after the sleeve lands, like pulling it from a crate.
+    var recordOut by remember(album.id) { mutableStateOf(false) }
+    val entrance = remember(album.id) { Animatable(0.88f) }
+    LaunchedEffect(album.id) {
+        launch { entrance.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 300f)) }
+        delay(260)
+        recordOut = true
+    }
+    val trackCount = pluralStringResource(R.plurals.coverflow_track_count, album.songCount, album.songCount)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Backdrop.copy(alpha = 0.92f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss
+            )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(bottom = bottomInset),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(Modifier.fillMaxWidth().padding(8.dp)) {
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.coverflow_cd_close),
+                        tint = Color.White
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+
+            VinylSleeve(
+                artModel = album.albumArtUriString,
+                contentDescription = album.title,
+                recordOut = recordOut,
+                spinning = isThisAlbumPlaying,
+                modifier = Modifier
+                    .widthIn(max = 520.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .graphicsLayer {
+                        scaleX = entrance.value
+                        scaleY = entrance.value
+                    }
+                    // Tap the record to drop the needle (or lift it).
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { if (isThisAlbumLoaded) onPlayPause() else onPlay() }
+                    )
+            )
+
+            Spacer(Modifier.height(28.dp))
+            Text(
+                text = album.title,
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 24.dp)
+            )
+            Spacer(Modifier.height(4.dp))
+            val details = buildList {
+                add(album.artist)
+                if (album.year > 0) add(album.year.toString())
+                add(trackCount)
+            }.joinToString(" · ")
+            Text(
+                text = details,
+                color = Color.White.copy(alpha = 0.65f),
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 24.dp)
+            )
+
+            Spacer(Modifier.height(24.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = { if (isThisAlbumLoaded) onPlayPause() else onPlay() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Icon(
+                        if (isThisAlbumPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.size(6.dp))
+                    Text(
+                        stringResource(
+                            if (isThisAlbumPlaying) R.string.coverflow_pause else R.string.coverflow_play
+                        )
+                    )
+                }
+                OutlinedButton(
+                    onClick = onOpenAlbum,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) {
+                    Icon(Icons.Rounded.LibraryMusic, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.size(6.dp))
+                    Text(stringResource(R.string.coverflow_open_album))
+                }
+            }
+            Spacer(Modifier.weight(1.2f))
+        }
+    }
+}
