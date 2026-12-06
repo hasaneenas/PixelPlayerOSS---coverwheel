@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components.subcomps
 
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeHairline
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -176,14 +178,16 @@ fun EnhancedSongListItem(
         if (state.isSelected) 1f else 0f
     }
 
-    val animatedCornerRadius = lerpDp(24.dp, 50.dp, highlightProgress)
-    val animatedAlbumCornerRadius = lerpDp(10.dp, 50.dp, highlightProgress)
+    val chromeNight = LocalChromeNight.current
+    // Chrome Night: flat rows and near-square art instead of morphing pills.
+    val animatedCornerRadius = if (chromeNight) 6.dp else lerpDp(24.dp, 50.dp, highlightProgress)
+    val animatedAlbumCornerRadius = if (chromeNight) 3.dp else lerpDp(10.dp, 50.dp, highlightProgress)
     val selectionScale = lerpFloat(1f, 0.98f, selectionScaleProgress)
     val selectionBorderWidth = lerpDp(0.dp, 2.5.dp, selectionVisualProgress)
 
-    val surfaceShape = remember(animatedCornerRadius, customShape, highlightProgress) {
+    val surfaceShape = remember(animatedCornerRadius, customShape, highlightProgress, chromeNight) {
         when {
-            customShape == null -> RoundedCornerShape(animatedCornerRadius)
+            chromeNight || customShape == null -> RoundedCornerShape(animatedCornerRadius)
             // Segmented list corners relax towards a fully rounded container while the
             // song is highlighted, and return to the segment's own corners afterwards.
             customShape is CornerBasedShape && highlightProgress > 0f ->
@@ -199,12 +203,23 @@ fun EnhancedSongListItem(
     }
 
     val colors = MaterialTheme.colorScheme
-    val baseContainerColor = containerColorOverride ?: colors.surfaceContainerLow
-    val playbackContainerColor = lerpColor(baseContainerColor, colors.primaryContainer, highlightProgress)
+    val baseContainerColor = when {
+        chromeNight -> Color.Transparent
+        else -> containerColorOverride ?: colors.surfaceContainerLow
+    }
+    val playbackContainerColor = lerpColor(
+        baseContainerColor,
+        if (chromeNight) colors.primary.copy(alpha = 0.08f) else colors.primaryContainer,
+        highlightProgress
+    )
     val containerColor = lerpColor(playbackContainerColor, colors.secondaryContainer, selectionVisualProgress)
 
     val baseContentColor = colors.onSurface
-    val playbackContentColor = lerpColor(baseContentColor, colors.onPrimaryContainer, highlightProgress)
+    val playbackContentColor = lerpColor(
+        baseContentColor,
+        if (chromeNight) colors.primary else colors.onPrimaryContainer,
+        highlightProgress
+    )
     val contentColor = lerpColor(playbackContentColor, colors.onSecondaryContainer, selectionVisualProgress)
 
     val selectionBorderColor = lerpColor(colors.primary.copy(alpha = 0f), colors.primary, selectionVisualProgress)
@@ -288,6 +303,7 @@ fun EnhancedSongListItem(
             modifier = rowModifier
                 .fillMaxWidth()
                 .scale(selectionScale)
+                .then(if (chromeNight) ChromeHairline else Modifier)
                 .clip(surfaceShape)
                 .then(
                     if (showSelectionDecoration) {

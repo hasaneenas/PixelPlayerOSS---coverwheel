@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import androidx.compose.ui.graphics.Color
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateToTopLevelSafely
 
 import android.os.SystemClock
@@ -133,7 +135,11 @@ private fun PlayerInternalNavigationItemsRow(
             val isSelected = currentRoute != null && currentRoute == item.screen.route
             val selectedColor = MaterialTheme.colorScheme.primary
             val unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
-            val indicatorColorFromTheme = MaterialTheme.colorScheme.secondaryContainer
+            val indicatorColorFromTheme = if (LocalChromeNight.current) {
+                Color.Transparent
+            } else {
+                MaterialTheme.colorScheme.secondaryContainer
+            }
 
             val iconPainterResId = if (isSelected && item.selectedIconResId != null && item.selectedIconResId != 0) {
                 item.selectedIconResId

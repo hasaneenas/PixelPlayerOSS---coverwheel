@@ -4,7 +4,9 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -117,3 +119,11 @@ fun Modifier.chromeGloss(shape: Shape, enabled: Boolean): Modifier =
             }
         }
     }
+
+private val HairlineColor = Color.White.copy(alpha = 0.07f)
+
+/** One-pixel divider along the bottom edge, as in the Chrome Night lists. Shared, no allocation per row. */
+val ChromeHairline: Modifier = Modifier.drawBehind {
+    val y = size.height - 0.5f
+    drawLine(HairlineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+}

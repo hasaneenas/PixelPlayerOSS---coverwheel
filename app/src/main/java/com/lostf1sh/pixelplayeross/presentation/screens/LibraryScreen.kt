@@ -2,6 +2,7 @@
 
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
 import com.lostf1sh.pixelplayeross.ui.theme.MichromaFamily
 import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import com.lostf1sh.pixelplayeross.ui.theme.withInterfaceFont
@@ -3492,9 +3493,12 @@ fun AlbumGridItemRedesigned(
         } ?: currentMaterialColorScheme
     }
 
-    val gradientBaseColor = itemDesignColorScheme.primaryContainer
-    val onGradientColor = itemDesignColorScheme.onPrimaryContainer
-    val cardShape = remember(customShape) { customShape ?: RoundedCornerShape(20.dp) }
+    val chromeNight = LocalChromeNight.current
+    val gradientBaseColor = if (chromeNight) ChromeNightColors.Panel else itemDesignColorScheme.primaryContainer
+    val onGradientColor = if (chromeNight) ChromeNightColors.Text else itemDesignColorScheme.onPrimaryContainer
+    val cardShape = remember(customShape, chromeNight) {
+        if (chromeNight) RoundedCornerShape(6.dp) else customShape ?: RoundedCornerShape(20.dp)
+    }
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.985f else 1f,
         animationSpec = tween(durationMillis = 220),

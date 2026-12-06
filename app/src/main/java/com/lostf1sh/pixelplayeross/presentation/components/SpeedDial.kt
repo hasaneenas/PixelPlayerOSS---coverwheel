@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -337,7 +338,8 @@ private fun SpeedDialTileView(
     modifier: Modifier = Modifier,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(10.dp)
+    val chromeNight = LocalChromeNight.current
+    val shape = RoundedCornerShape(if (chromeNight) 6.dp else 10.dp)
     val hasArrow = tile !is SpeedDialTile.SongTile
 
     Box(modifier = modifier) {
@@ -347,7 +349,11 @@ private fun SpeedDialTileView(
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .then(
-                    if (isPlaying) Modifier.border(3.dp, Color.White, shape) else Modifier
+                    when {
+                        !isPlaying -> Modifier
+                        chromeNight -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
+                        else -> Modifier.border(3.dp, Color.White, shape)
+                    }
                 )
                 .combinedClickable(onClick = onPlay, onLongClick = { menuOpen = true })
         ) {

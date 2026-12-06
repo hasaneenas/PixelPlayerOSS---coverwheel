@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.ui.theme.chromeGloss
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -108,7 +110,8 @@ fun TabAnimation(
             .background(
                 color = backgroundColor,
                 shape = RoundedCornerShape(50)
-            ),
+            )
+            .chromeGloss(CircleShape, isSelected && LocalChromeNight.current),
         selected = isSelected,
         text = content,
         onClick = {

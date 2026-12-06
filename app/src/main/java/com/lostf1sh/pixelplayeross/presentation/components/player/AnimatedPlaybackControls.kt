@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components.player
 
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -169,6 +171,7 @@ fun AnimatedPlaybackControls(
                 )
             }
 
+            val chromeNight = LocalChromeNight.current
             val playCorner by animateDpAsState(
                 targetValue = if (!playPauseVisualState) playPauseCornerPlaying else playPauseCornerPaused,
                 animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
@@ -191,7 +194,13 @@ fun AnimatedPlaybackControls(
                             smoothnessAsPercentBR = 60
                         )
                     }
-                    .background(colorPlayPause)
+                    .then(
+                        if (chromeNight) {
+                            Modifier.background(ChromeNightColors.ChromeBrush)
+                        } else {
+                            Modifier.background(colorPlayPause)
+                        }
+                    )
                     .clickable {
                         lastClicked = PlaybackButtonType.PLAY_PAUSE
                         playPauseVisualState = !playPauseVisualState
@@ -205,7 +214,7 @@ fun AnimatedPlaybackControls(
             ) {
                 MorphingPlayPauseIcon(
                     isPlaying = playPauseVisualState,
-                    tint = tintPlayPauseIcon,
+                    tint = if (chromeNight) ChromeNightColors.OnChrome else tintPlayPauseIcon,
                     size = playPauseIconSize
                 )
             }
