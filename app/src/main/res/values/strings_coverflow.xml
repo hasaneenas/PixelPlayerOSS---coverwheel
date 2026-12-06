@@ -67,4 +67,11 @@
         <item quantity="other">Speed dial is full (%1$d pins). Unpin something to add more.</item>
     </plurals>
     <string name="setcat_theme_preset_chrome_night">Chrome Night</string>
+    <string name="chrome_artist_label">ARTIST</string>
+    <string name="chrome_shuffle">Shuffle</string>
+    <string name="chrome_play">Play</string>
+    <string name="chrome_songs_label">SONGS</string>
+    <string name="chrome_albums_label">ALBUMS</string>
+    <string name="chrome_see_all">See all</string>
+    <string name="chrome_show_less">Show less</string>
 </resources>

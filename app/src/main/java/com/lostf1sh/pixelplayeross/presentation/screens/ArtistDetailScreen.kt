@@ -129,6 +129,7 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.ui.res.stringResource
 import com.lostf1sh.pixelplayeross.R
 import kotlinx.collections.immutable.persistentListOf
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.ImmutableList
 
@@ -192,8 +193,10 @@ fun ArtistDetailScreen(
     val baseColorScheme = MaterialTheme.colorScheme
 
     val artistColorSchemePair by viewModel.artistColorScheme.collectAsStateWithLifecycle()
-    val artistColorScheme = remember(artistColorSchemePair, isDarkTheme) {
-        artistColorSchemePair?.let { pair -> if (isDarkTheme) pair.dark else pair.light }
+    val chromeNight = LocalChromeNight.current
+    val artistColorScheme = remember(artistColorSchemePair, isDarkTheme, chromeNight) {
+        if (chromeNight) baseColorScheme
+        else artistColorSchemePair?.let { pair -> if (isDarkTheme) pair.dark else pair.light }
             ?: baseColorScheme
     }
 
@@ -302,7 +305,7 @@ fun ArtistDetailScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surface
     ) {
-        Box(modifier = Modifier.nestedScroll(nestedScrollConnection)) {
+        Box(modifier = if (chromeNight) Modifier else Modifier.nestedScroll(nestedScrollConnection)) {
             when {
                 uiState.isLoading && uiState.artist == null -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -328,6 +331,38 @@ fun ArtistDetailScreen(
                             }
                         }
                     }
+                }
+                uiState.artist != null && chromeNight -> {
+                    val artist = uiState.artist!!
+                    val songs = uiState.songs
+                    val current = stablePlayerState.currentSong
+                    val playingHere = current != null && songs.any { it.id == current.id }
+                    ChromeArtistContent(
+                        artist = artist,
+                        imageUrl = uiState.effectiveImageUrl,
+                        songs = songs,
+                        albumSections = uiState.albumSections,
+                        currentSongId = current?.id,
+                        currentAlbumId = current?.albumId,
+                        isPlaying = stablePlayerState.isPlaying,
+                        bottomPadding = listBottomPadding,
+                        onBack = onBack,
+                        onShuffle = {
+                            if (songs.isNotEmpty()) playerViewModel.playSongsShuffled(songs, artist.name, startAtZero = true)
+                        },
+                        onPlayPause = {
+                            if (playingHere) playerViewModel.playPause()
+                            else songs.firstOrNull()?.let { playerViewModel.showAndPlaySong(it, songs) }
+                        },
+                        onSongClick = { song -> playerViewModel.showAndPlaySong(song, songs) },
+                        onSongMore = { song ->
+                            playerViewModel.selectSongForInfo(song)
+                            showSongInfoBottomSheet = true
+                        },
+                        onOpenAlbum = { section ->
+                            navController.navigateSafely(Screen.AlbumDetail.createRoute(section.albumId))
+                        }
+                    )
                 }
                 uiState.artist != null -> {
                     val artist = uiState.artist!!

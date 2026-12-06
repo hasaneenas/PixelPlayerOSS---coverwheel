@@ -2,6 +2,9 @@ package com.lostf1sh.pixelplayeross.presentation.screens
 
 import com.lostf1sh.pixelplayeross.ui.theme.chromeGloss
 import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
+import com.lostf1sh.pixelplayeross.presentation.components.ChromeAquaPill
+import com.lostf1sh.pixelplayeross.presentation.components.ChromeGhostButton
 import com.lostf1sh.pixelplayeross.presentation.components.SwipeToQueueBox
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSwipeToQueue
 import android.widget.Toast
@@ -214,6 +217,7 @@ fun PlaylistDetailScreen(
     val reorderLabel = stringResource(R.string.presentation_batch_b_reorder)
     val reorderSongsCd = stringResource(R.string.presentation_batch_b_reorder_songs)
     val reorderSongCd = stringResource(R.string.presentation_batch_b_reorder_song)
+    val chromeNight = LocalChromeNight.current
     val playlistEmptyTitle = stringResource(R.string.presentation_batch_b_playlist_empty_title)
     val playlistEmptyFolder = stringResource(R.string.presentation_batch_b_playlist_empty_folder_body)
     val playlistEmptyAddHint = stringResource(R.string.presentation_batch_b_playlist_empty_add_hint)
@@ -506,6 +510,77 @@ fun PlaylistDetailScreen(
             ) {
                 val actionButtonsHeight = 42.dp
                 val playbackControlBottomPadding = if (isFolderPlaylist) 8.dp else 6.dp
+                if (chromeNight) {
+                    val canAct = !isSelectionMode && localReorderableSongs.isNotEmpty()
+                    val ghostTint = ChromeNightColors.Text
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ChromeAquaPill(
+                            enabled = canAct,
+                            onClick = {
+                                playerViewModel.playSongs(
+                                    localReorderableSongs,
+                                    localReorderableSongs.first(),
+                                    currentPlaylist.name,
+                                    currentPlaylist.id,
+                                )
+                                if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
+                            }
+                        ) {
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text(stringResource(R.string.chrome_play), fontSize = 14.sp)
+                        }
+                        ChromeGhostButton(
+                            enabled = canAct,
+                            onClick = {
+                                playerViewModel.playSongsShuffled(
+                                    songsToPlay = localReorderableSongs,
+                                    queueName = currentPlaylist.name,
+                                    playlistId = currentPlaylist.id,
+                                    startAtZero = true,
+                                )
+                            }
+                        ) {
+                            Icon(Icons.Rounded.Shuffle, contentDescription = shuffleLabel, tint = ghostTint, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.weight(1f))
+                        if (isEditablePlaylist) {
+                            ChromeGhostButton(enabled = !isSelectionMode, onClick = { showAddSongsSheet = true }) {
+                                Icon(Icons.Rounded.Add, contentDescription = addSongsCd, tint = ghostTint, modifier = Modifier.size(20.dp))
+                            }
+                            ChromeGhostButton(
+                                enabled = !isSelectionMode,
+                                active = isRemoveModeEnabled,
+                                onClick = { isRemoveModeEnabled = !isRemoveModeEnabled }
+                            ) {
+                                Icon(
+                                    Icons.Filled.RemoveCircleOutline,
+                                    contentDescription = removeSongsCd,
+                                    tint = if (isRemoveModeEnabled) ChromeNightColors.Accent else ghostTint,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            ChromeGhostButton(
+                                enabled = !isSelectionMode,
+                                active = isReorderModeEnabled,
+                                onClick = { isReorderModeEnabled = !isReorderModeEnabled }
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.drag_order_icon),
+                                    contentDescription = reorderSongsCd,
+                                    tint = if (isReorderModeEnabled) ChromeNightColors.Accent else ghostTint,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                } else {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -541,7 +616,7 @@ fun PlaylistDetailScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(76.dp)
-                            .chromeGloss(playItShape, LocalChromeNight.current),
+                            .chromeGloss(playItShape, chromeNight),
                         enabled = !isSelectionMode && localReorderableSongs.isNotEmpty(),
                         shape = AbsoluteSmoothCornerShape(
                             cornerRadiusTL = 60.dp,
@@ -827,6 +902,8 @@ fun PlaylistDetailScreen(
                     }
                 }
 
+                } // end non-chrome controls
+
                 if (localReorderableSongs.isEmpty()) {
                     Box(Modifier
                         .fillMaxSize()
@@ -853,16 +930,20 @@ fun PlaylistDetailScreen(
                             state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(
-                                    AbsoluteSmoothCornerShape(
-                                        cornerRadiusTR = 32.dp,
-                                        smoothnessAsPercentTR = 60,
-                                        cornerRadiusTL = 32.dp,
-                                        smoothnessAsPercentTL = 60,
-                                    )
-                                )
-                                .background(color = MaterialTheme.colorScheme.surfaceContainerHigh),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                .then(
+                                    if (chromeNight) Modifier
+                                    else Modifier
+                                        .clip(
+                                            AbsoluteSmoothCornerShape(
+                                                cornerRadiusTR = 32.dp,
+                                                smoothnessAsPercentTR = 60,
+                                                cornerRadiusTL = 32.dp,
+                                                smoothnessAsPercentTL = 60,
+                                            )
+                                        )
+                                        .background(color = MaterialTheme.colorScheme.surfaceContainerHigh)
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(if (chromeNight) 0.dp else 8.dp),
                             contentPadding = run {
                                 val scrollbarEnd = animatedScrollbarInset(
                                     LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward),

@@ -20,6 +20,8 @@ import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreference
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ColorSchemePair
 import com.lostf1sh.pixelplayeross.ui.theme.withAmoledSurfaces
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 
 /**
  * Theme state for the player sheet.
@@ -109,6 +111,7 @@ internal fun rememberSheetThemeState(
 
     val lastAlbumSchemeSnapshot = lastAlbumScheme
 
+    val chromeNight = LocalChromeNight.current
     // Remembered so the AMOLED copy keeps its identity and does not restart the color animation.
     val rawAlbumColorScheme = remember(
         isAlbumArtTheme,
@@ -116,9 +119,10 @@ internal fun rememberSheetThemeState(
         currentSongActiveScheme,
         lastAlbumSchemeSnapshot,
         systemColorScheme,
-        isAmoledTheme
+        isAmoledTheme,
+        chromeNight
     ) {
-        resolvePlayerSheetTargetScheme(
+        val resolved = resolvePlayerSheetTargetScheme(
             isAlbumArtTheme = isAlbumArtTheme,
             hasAlbumArt = hasAlbumArt,
             currentSongActiveScheme = currentSongActiveScheme,
@@ -126,6 +130,11 @@ internal fun rememberSheetThemeState(
             systemColorScheme = systemColorScheme,
             isAmoledTheme = isAmoledTheme
         )
+        // Chrome Night: the mini player and sheet stay dark chrome instead of taking the album colour.
+        if (chromeNight) resolved.copy(
+            primaryContainer = ChromeNightColors.Panel,
+            onPrimaryContainer = ChromeNightColors.Text
+        ) else resolved
     }
 
     val rawMiniPlayerScheme = rawAlbumColorScheme

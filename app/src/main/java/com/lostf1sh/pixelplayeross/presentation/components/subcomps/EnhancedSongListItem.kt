@@ -144,7 +144,11 @@ fun EnhancedSongListItem(
     onMoreOptionsClick: (Song) -> Unit,
     onClick: () -> Unit
 ) {
-    val albumArtTargetSizePx = with(LocalDensity.current) { albumArtSize.roundToPx() }
+    val chromeNight = LocalChromeNight.current
+    // Chrome Night packs rows tighter: smaller art, less padding, smaller type.
+    val artSize = if (chromeNight) 42.dp else albumArtSize
+    val rowVerticalPadding = if (chromeNight) 8.dp else 12.dp
+    val albumArtTargetSizePx = with(LocalDensity.current) { artSize.roundToPx() }
     val isHighlighted = isCurrentSong && !isLoading
     val transition = updateTransition(
         targetState = EnhancedSongAnimationTarget(
@@ -178,7 +182,6 @@ fun EnhancedSongListItem(
         if (state.isSelected) 1f else 0f
     }
 
-    val chromeNight = LocalChromeNight.current
     // Chrome Night: flat rows and near-square art instead of morphing pills.
     val animatedCornerRadius = if (chromeNight) 6.dp else lerpDp(24.dp, 50.dp, highlightProgress)
     val animatedAlbumCornerRadius = if (chromeNight) 3.dp else lerpDp(10.dp, 50.dp, highlightProgress)
@@ -248,13 +251,13 @@ fun EnhancedSongListItem(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 13.dp, vertical = 12.dp),
+                    .padding(horizontal = 13.dp, vertical = rowVerticalPadding),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if(showAlbumArt) {
                     ShimmerBox(
                         modifier = Modifier
-                            .size(albumArtSize)
+                            .size(artSize)
                             .clip(CircleShape)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -352,13 +355,13 @@ fun EnhancedSongListItem(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 13.dp, vertical = 12.dp),
+                    .padding(horizontal = 13.dp, vertical = rowVerticalPadding),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (showAlbumArt) {
                     Box(
                         modifier = Modifier
-                            .size(albumArtSize)
+                            .size(artSize)
                             .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
                     ) {
                         SmartImage(
@@ -409,24 +412,25 @@ fun EnhancedSongListItem(
                     if (isHighlighted && !isSelectionMode) {
                         AutoScrollingText(
                             text = song.title,
-                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                            style = (if (chromeNight) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge)
+                                .copy(fontWeight = FontWeight.SemiBold),
                             gradientEdgeColor = containerColor,
                         )
 
                     } else {
                         Text(
                             text = song.title,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = if (chromeNight) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             color = contentColor,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(if (chromeNight) 2.dp else 4.dp))
                     Text(
                         text = song.displayArtist,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = if (chromeNight) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                         color = contentColor.copy(alpha = 0.7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
