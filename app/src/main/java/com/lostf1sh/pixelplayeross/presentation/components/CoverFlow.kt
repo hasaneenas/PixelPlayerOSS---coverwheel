@@ -25,6 +25,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -61,7 +64,12 @@ import kotlin.math.roundToInt
 @Stable
 class CoverFlowState(initialIndex: Int) {
     internal val position = Animatable(initialIndex.toFloat())
-    internal var itemCount: Int = 0
+    // State-backed so currentIndex updates when the list first arrives.
+    internal var itemCount: Int by mutableIntStateOf(0)
+
+    /** Clamp to the list, or leave the index alone while the list isn't known yet. */
+    private fun clamp(index: Int): Int =
+        if (itemCount > 0) index.coerceIn(0, itemCount - 1) else index.coerceAtLeast(0)
 
     /** Index of the item nearest the centre. */
     val currentIndex: Int by derivedStateOf {
@@ -73,13 +81,13 @@ class CoverFlowState(initialIndex: Int) {
 
     suspend fun animateToIndex(index: Int, animationSpec: AnimationSpec<Float> = SettleSpring) {
         position.animateTo(
-            targetValue = index.coerceIn(0, (itemCount - 1).coerceAtLeast(0)).toFloat(),
+            targetValue = clamp(index).toFloat(),
             animationSpec = animationSpec
         )
     }
 
     suspend fun snapToIndex(index: Int) {
-        position.snapTo(index.coerceIn(0, (itemCount - 1).coerceAtLeast(0)).toFloat())
+        position.snapTo(clamp(index).toFloat())
     }
 
     internal companion object {
@@ -115,7 +123,7 @@ fun <T> CoverFlow(
     onActiveItemClick: (index: Int) -> Unit = {},
     itemContent: @Composable (item: T, index: Int) -> Unit,
 ) {
-    state.itemCount = items.size
+    if (state.itemCount != items.size) state.itemCount = items.size
     if (items.isEmpty()) return
 
     val scope = rememberCoroutineScope()
@@ -305,6 +313,25 @@ private fun CoverFlowCard(
                         )
                 )
             }
+        }
+    }
+}
+
+/**
+ * Keeps the flow on the playing item: snaps to it the first time it's found, then glides
+ * whenever it changes. [targetIndex] is -1 when nothing in this flow is playing. A drag
+ * simply takes over; the next song change brings the flow back.
+ */
+@Composable
+fun FollowPlayingEffect(state: CoverFlowState, targetIndex: Int, enabled: Boolean = true) {
+    var placed by remember(state) { mutableStateOf(false) }
+    LaunchedEffect(state, targetIndex, enabled) {
+        if (!enabled || targetIndex < 0) return@LaunchedEffect
+        if (!placed) {
+            state.snapToIndex(targetIndex)
+            placed = true
+        } else if (targetIndex != state.currentIndex) {
+            state.animateToIndex(targetIndex)
         }
     }
 }

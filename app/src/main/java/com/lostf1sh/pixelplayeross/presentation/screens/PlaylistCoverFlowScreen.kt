@@ -59,6 +59,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.CoverFlow
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
 import com.lostf1sh.pixelplayeross.presentation.components.rememberCoverFlowState
+import com.lostf1sh.pixelplayeross.presentation.components.FollowPlayingEffect
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -91,15 +92,9 @@ fun PlaylistCoverFlowScreen(
     val flowState = rememberCoverFlowState()
     val scope = rememberCoroutineScope()
 
-    // Start on the song that's playing, if it's in this playlist.
-    var positioned by rememberSaveable(playlistId) { mutableStateOf(false) }
-    LaunchedEffect(songs.isNotEmpty()) {
-        if (!positioned && songs.isNotEmpty()) {
-            val playingIndex = songs.indexOfFirst { it.id == currentSongId }
-            if (playingIndex >= 0) flowState.snapToIndex(playingIndex)
-            positioned = true
-        }
-    }
+    // Keep the playing song centred, if it's in this playlist.
+    val playingIndex = remember(currentSongId, songs) { songs.indexOfFirst { it.id == currentSongId } }
+    FollowPlayingEffect(flowState, playingIndex)
 
     val activeSong = songs.getOrNull(flowState.currentIndex)
     val queueName = playlist?.name ?: stringResource(R.string.coverflow_title)
@@ -188,8 +183,6 @@ fun PlaylistCoverFlowScreen(
                         val shuffled = songs.shuffled()
                         shuffled.firstOrNull()?.let { first ->
                             playerViewModel.showAndPlaySong(first, shuffled, queueName)
-                            val index = songs.indexOf(first)
-                            scope.launch { flowState.animateToIndex(index) }
                         }
                     }
                 ) {

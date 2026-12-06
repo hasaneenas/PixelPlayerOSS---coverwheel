@@ -138,6 +138,7 @@ import com.lostf1sh.pixelplayeross.ui.theme.LocalShowScrollbar
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
 import com.lostf1sh.pixelplayeross.presentation.components.CoverFlow
 import com.lostf1sh.pixelplayeross.presentation.components.rememberCoverFlowState
+import com.lostf1sh.pixelplayeross.presentation.components.FollowPlayingEffect
 import com.lostf1sh.pixelplayeross.presentation.components.SongInfoBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.TightWrapText
 import com.lostf1sh.pixelplayeross.presentation.components.resolveNavBarOccupiedHeight
@@ -333,6 +334,12 @@ fun PlaylistDetailScreen(
     }
 
     val headerFlowState = rememberCoverFlowState()
+    // The header Cover Flow sits on the song that's playing, if it's in this playlist.
+    val playingSongId = playerStableState.currentSong?.id
+    val playingIndexInPlaylist = remember(playingSongId, songsInPlaylist) {
+        songsInPlaylist.indexOfFirst { it.id == playingSongId }
+    }
+    FollowPlayingEffect(headerFlowState, playingIndexInPlaylist)
 
     Scaffold(
         modifier = Modifier

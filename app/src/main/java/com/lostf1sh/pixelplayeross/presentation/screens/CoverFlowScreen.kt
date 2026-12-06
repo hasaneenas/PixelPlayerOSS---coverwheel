@@ -74,6 +74,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
 import com.lostf1sh.pixelplayeross.presentation.components.VinylSleeve
 import com.lostf1sh.pixelplayeross.presentation.components.rememberCoverFlowState
+import com.lostf1sh.pixelplayeross.presentation.components.FollowPlayingEffect
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
@@ -140,16 +141,6 @@ fun CoverFlowScreen(
     var openAlbumId by rememberSaveable { mutableStateOf<Long?>(null) }
     val openAlbum = remember(openAlbumId, shelf) { shelf.firstOrNull { it.id == openAlbumId } }
 
-    // Start on the album that is playing, once the library has loaded.
-    var positioned by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(shelf.isNotEmpty()) {
-        if (!positioned && shelf.isNotEmpty()) {
-            val playingIndex = shelf.indexOfFirst { it.id == playingAlbumId }
-            if (playingIndex >= 0) flowState.snapToIndex(playingIndex)
-            positioned = true
-        }
-    }
-
     BackHandler(enabled = openAlbum != null) { openAlbumId = null }
 
     // Random set ("dig"): pick a mood and a number of records, flip through the crate,
@@ -206,6 +197,12 @@ fun CoverFlowScreen(
             }
         }
     }
+
+    // Keep the playing album centred (not while a dig is flipping through the crate).
+    val playingShelfIndex = remember(playingAlbumId, shelf) {
+        shelf.indexOfFirst { it.id == playingAlbumId }
+    }
+    FollowPlayingEffect(flowState, playingShelfIndex, enabled = !digging)
 
     BackHandler(enabled = showDigPanel || digging || dealt != null) {
         when {
@@ -482,8 +479,6 @@ fun CoverFlowScreen(
                             playerViewModel.showAndPlaySong(songs.first(), songs, setQueueName)
                         }
                         dealt = null
-                        val firstIndex = shelf.indexOfFirst { it.id == set.picks.firstOrNull()?.album?.id }
-                        if (firstIndex >= 0) scope.launch { flowState.animateToIndex(firstIndex) }
                     },
                     onDigAgain = { startDig() },
                     onClose = { dealt = null }
