@@ -1222,11 +1222,12 @@ fun SearchResultsList(
         }
     }
 
+    // Short sections first, so albums, artists and playlists aren't buried under the songs.
     val sectionOrder = listOf(
-        SearchFilterType.SONGS,
-        SearchFilterType.ALBUMS,
         SearchFilterType.ARTISTS,
-        SearchFilterType.PLAYLISTS
+        SearchFilterType.ALBUMS,
+        SearchFilterType.PLAYLISTS,
+        SearchFilterType.SONGS
     )
 
     val imePadding = WindowInsets.ime.getBottom(localDensity).dp

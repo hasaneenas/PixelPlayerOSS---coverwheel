@@ -120,6 +120,8 @@ val LightColorScheme = lightColorScheme(
 
 fun isAmoledThemePreset(preset: String): Boolean = preset == ThemePreset.AMOLED
 
+fun isChromeNightThemePreset(preset: String): Boolean = preset == ThemePreset.CHROME_NIGHT
+
 /** Keep the source palette's accents and content colors, replacing only its surface hierarchy. */
 fun ColorScheme.withAmoledSurfaces(): ColorScheme = copy(
     background = Color.Black,
@@ -170,7 +172,10 @@ fun PixelPlayerTheme(
 ) {
     val context = LocalContext.current
     val isAmoled = isAmoledThemePreset(themePreset)
+    val isChromeNight = isChromeNightThemePreset(themePreset)
     val finalColorScheme = when {
+        // Always dark, one fixed palette: album/wallpaper colours don't apply to the app chrome.
+        isChromeNight -> ChromeNightColorScheme
         isAmoled -> remember(context, colorSchemePairOverride) {
             getAmoledColorScheme(context, colorSchemePairOverride)
         }
@@ -211,13 +216,20 @@ fun PixelPlayerTheme(
     CompositionLocalProvider(
         LocalDensity provides interfaceDensity,
         LocalUseSystemFont provides interfaceAppearance.useSystemFont,
-        LocalPixelPlayerDarkTheme provides (darkTheme || isAmoled),
-        LocalPixelPlayerAmoledTheme provides isAmoled
+        LocalPixelPlayerDarkTheme provides (darkTheme || isAmoled || isChromeNight),
+        // The player sheet keeps its album-art accents on black, as with AMOLED.
+        LocalPixelPlayerAmoledTheme provides (isAmoled || isChromeNight),
+        LocalChromeNight provides isChromeNight
     ) {
         MaterialTheme(
             colorScheme = finalColorScheme,
             motionScheme = MotionScheme.expressive(),
-            typography = if (interfaceAppearance.useSystemFont) SystemTypography else Typography,
+            typography = when {
+                isChromeNight && interfaceAppearance.useSystemFont -> ChromeNightSystemTypography
+                isChromeNight -> ChromeNightTypography
+                interfaceAppearance.useSystemFont -> SystemTypography
+                else -> Typography
+            },
             shapes = Shapes,
             content = content
         )

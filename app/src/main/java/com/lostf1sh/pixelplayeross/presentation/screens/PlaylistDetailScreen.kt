@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.ui.theme.chromeGloss
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import com.lostf1sh.pixelplayeross.presentation.components.SwipeToQueueBox
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSwipeToQueue
 import android.widget.Toast
@@ -512,6 +514,18 @@ fun PlaylistDetailScreen(
                         .padding(bottom = playbackControlBottomPadding),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val playItShape = remember {
+                        AbsoluteSmoothCornerShape(
+                            cornerRadiusTL = 60.dp,
+                            smoothnessAsPercentTR = 60,
+                            cornerRadiusTR = 14.dp,
+                            smoothnessAsPercentTL = 60,
+                            cornerRadiusBL = 60.dp,
+                            smoothnessAsPercentBR = 60,
+                            cornerRadiusBR = 14.dp,
+                            smoothnessAsPercentBL = 60
+                        )
+                    }
                     Button(
                         onClick = {
                             if (localReorderableSongs.isNotEmpty()) {
@@ -526,7 +540,8 @@ fun PlaylistDetailScreen(
                         },
                         modifier = Modifier
                             .weight(1f)
-                            .height(76.dp),
+                            .height(76.dp)
+                            .chromeGloss(playItShape, LocalChromeNight.current),
                         enabled = !isSelectionMode && localReorderableSongs.isNotEmpty(),
                         shape = AbsoluteSmoothCornerShape(
                             cornerRadiusTL = 60.dp,

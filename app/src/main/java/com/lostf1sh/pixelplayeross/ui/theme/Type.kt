@@ -57,7 +57,11 @@ val MontserratFamily = FontFamily(
 
 val ExpTitleTypography: Typography
     @Composable @ReadOnlyComposable
-    get() = if (LocalUseSystemFont.current) SystemExpTitleTypography else BundledExpTitleTypography
+    get() = when {
+        LocalChromeNight.current -> ChromeExpTitleTypography
+        LocalUseSystemFont.current -> SystemExpTitleTypography
+        else -> BundledExpTitleTypography
+    }
 
 private val BundledExpTitleTypography = expressTitleTypography(MontserratFamily)
 private val SystemExpTitleTypography = expressTitleTypography(FontFamily.Default)
@@ -151,6 +155,43 @@ private val BundledRoundedSans = FontFamily(
 
 val Typography = appTypography(BundledRoundedSans)
 internal val SystemTypography = appTypography(FontFamily.Default)
+
+// --- Chrome Night headings -------------------------------------------------------------------
+
+/** Michroma: wide, techno, one weight. Only for headings; body text keeps the app's font. */
+val MichromaFamily = FontFamily(androidx.compose.ui.text.font.Font(R.font.michroma_regular))
+
+/**
+ * Michroma in place of a heading style. It runs much wider than the app's font and has a
+ * single weight, so it is scaled down, set at Normal weight and given a little tracking.
+ */
+private fun TextStyle.inMichroma(scale: Float): TextStyle = copy(
+    fontFamily = MichromaFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = fontSize * scale,
+    lineHeight = if (lineHeight.isSp) lineHeight * scale else lineHeight,
+    letterSpacing = 0.04.em,
+    textGeometricTransform = null
+)
+
+/** Swaps display, headline and large-title styles to Michroma; body, labels and lists keep theirs. */
+internal fun Typography.withChromeNightHeadings(): Typography = copy(
+    displayLarge = displayLarge.inMichroma(0.66f),
+    displayMedium = displayMedium.inMichroma(0.7f),
+    displaySmall = displaySmall.inMichroma(0.74f),
+    headlineLarge = headlineLarge.inMichroma(0.76f),
+    headlineMedium = headlineMedium.inMichroma(0.78f),
+    headlineSmall = headlineSmall.inMichroma(0.8f),
+    titleLarge = titleLarge.inMichroma(0.8f),
+)
+
+internal val ChromeNightTypography = Typography.withChromeNightHeadings()
+internal val ChromeNightSystemTypography = SystemTypography.withChromeNightHeadings()
+private val ChromeExpTitleTypography = BundledExpTitleTypography.copy(
+    displayLarge = BundledExpTitleTypography.displayLarge.inMichroma(0.5f),
+    displayMedium = BundledExpTitleTypography.displayMedium.inMichroma(0.56f),
+    titleMedium = BundledExpTitleTypography.titleMedium.inMichroma(0.62f),
+)
 
 private fun appTypography(fontFamily: FontFamily) = Typography(
     displayLarge = TextStyle(

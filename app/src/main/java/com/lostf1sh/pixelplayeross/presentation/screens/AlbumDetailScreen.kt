@@ -2,6 +2,8 @@
 
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.ui.theme.withChromeNightSurfaces
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import com.lostf1sh.pixelplayeross.ui.theme.withInterfaceFont
 
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSwipeToQueue
@@ -164,9 +166,12 @@ fun AlbumDetailScreen(
         albumArtUri?.let { playerViewModel.themeStateHolder.getAlbumColorSchemeFlow(it, eager = false) }
     }
     val albumColorSchemePair = albumColorSchemeFlow?.collectAsStateWithLifecycle()?.value
-    val albumColorScheme = remember(albumColorSchemePair, isDarkTheme, baseColorScheme) {
-        albumColorSchemePair?.let { pair -> if (isDarkTheme) pair.dark else pair.light }
+    val chromeNight = LocalChromeNight.current
+    val albumColorScheme = remember(albumColorSchemePair, isDarkTheme, baseColorScheme, chromeNight) {
+        val scheme = albumColorSchemePair?.let { pair -> if (isDarkTheme) pair.dark else pair.light }
             ?: baseColorScheme
+        // Chrome Night keeps the album's accent colours but on its black surfaces.
+        if (chromeNight) scheme.withChromeNightSurfaces() else scheme
     }
     var headerArtworkLoaded by remember(albumArtUri) { mutableStateOf(albumArtUri == null) }
     var themeRequestIssued by remember(albumArtUri) { mutableStateOf(albumArtUri == null) }

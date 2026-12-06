@@ -127,6 +127,11 @@ data class InterfaceAppearance(
 object ThemePreset {
     const val DEFAULT = "default"
     const val AMOLED = "amoled"
+    const val CHROME_NIGHT = "chrome_night"
 
-    fun sanitize(value: String?): String = if (value == AMOLED) AMOLED else DEFAULT
+    fun sanitize(value: String?): String = when (value) {
+        AMOLED -> AMOLED
+        CHROME_NIGHT -> CHROME_NIGHT
+        else -> DEFAULT
+    }
 }

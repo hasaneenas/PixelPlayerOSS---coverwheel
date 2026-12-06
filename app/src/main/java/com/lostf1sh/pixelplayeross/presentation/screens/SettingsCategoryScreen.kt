@@ -742,7 +742,8 @@ fun SettingsCategoryScreen(
                                     description = stringResource(R.string.setcat_theme_preset_desc),
                                     options = mapOf(
                                         ThemePreset.DEFAULT to stringResource(R.string.setcat_theme_preset_default),
-                                        ThemePreset.AMOLED to stringResource(R.string.setcat_theme_preset_amoled)
+                                        ThemePreset.AMOLED to stringResource(R.string.setcat_theme_preset_amoled),
+                                        ThemePreset.CHROME_NIGHT to stringResource(R.string.setcat_theme_preset_chrome_night)
                                     ),
                                     selectedKey = uiState.themePreset,
                                     onSelectionChanged = { settingsViewModel.setThemePreset(it) },

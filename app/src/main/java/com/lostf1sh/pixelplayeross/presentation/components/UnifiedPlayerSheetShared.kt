@@ -2,6 +2,8 @@
 
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -188,11 +190,18 @@ internal fun MiniPlayerContentInternal(
                     animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                     label = "MiniPlayerPlayPauseCorner"
                 )
+                val chromeNight = LocalChromeNight.current
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .clip(RoundedCornerShape(playPauseCorner))
-                        .background(LocalMaterialTheme.current.primary)
+                        .clip(if (chromeNight) CircleShape else RoundedCornerShape(playPauseCorner))
+                        .then(
+                            if (chromeNight) {
+                                Modifier.background(ChromeNightColors.ChromeBrush)
+                            } else {
+                                Modifier.background(LocalMaterialTheme.current.primary)
+                            }
+                        )
                         .clickable(
                             interactionSource = playPauseInteraction,
                             indication = miniPlayerIndication,
@@ -205,7 +214,7 @@ internal fun MiniPlayerContentInternal(
                 ) {
                     MorphingPlayPauseIcon(
                         isPlaying = isPlaying,
-                        tint = LocalMaterialTheme.current.onPrimary,
+                        tint = if (chromeNight) ChromeNightColors.OnChrome else LocalMaterialTheme.current.onPrimary,
                         size = 22.dp
                     )
                 }

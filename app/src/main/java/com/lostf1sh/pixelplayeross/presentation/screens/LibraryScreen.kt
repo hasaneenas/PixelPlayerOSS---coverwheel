@@ -2,6 +2,8 @@
 
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.ui.theme.MichromaFamily
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import com.lostf1sh.pixelplayeross.ui.theme.withInterfaceFont
 
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
@@ -865,14 +867,15 @@ fun LibraryScreen(
                                 }
                             )
                         } else {
+                            val chromeNight = LocalChromeNight.current
                             Text(
                                 modifier = Modifier.padding(start = 8.dp),
                                 text = stringResource(R.string.presentation_batch_d_library_title),
-                                fontFamily = RoundedSans,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 40.sp,
-                                letterSpacing = 1.sp
+                                fontFamily = if (chromeNight) MichromaFamily else RoundedSans,
+                                fontWeight = if (chromeNight) FontWeight.Normal else FontWeight.ExtraBold,
+                                color = if (chromeNight) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                                fontSize = if (chromeNight) 26.sp else 40.sp,
+                                letterSpacing = if (chromeNight) 2.sp else 1.sp
                             )
                         }
                     },

@@ -66,4 +66,5 @@
         <item quantity="one">Speed dial is full (%1$d pin). Unpin something to add more.</item>
         <item quantity="other">Speed dial is full (%1$d pins). Unpin something to add more.</item>
     </plurals>
+    <string name="setcat_theme_preset_chrome_night">Chrome Night</string>
 </resources>
