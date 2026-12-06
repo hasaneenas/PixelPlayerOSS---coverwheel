@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components.player
 
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
@@ -333,7 +335,7 @@ fun FullPlayerContent(
         container = playerAccentColor,
         content = playerOnAccentColor
     )
-    val progressActiveColor = playerOnBaseColor
+    val progressActiveColor = if (LocalChromeNight.current) ChromeNightColors.Accent else playerOnBaseColor
 
     val placeholderColor = playerOnBaseColor.copy(alpha = 0.1f)
     val placeholderOnColor = playerOnBaseColor.copy(alpha = 0.2f)
@@ -2735,6 +2737,8 @@ private fun BottomToggleRow(
 ) {
     val isFavorite = isFavoriteProvider()
     val rowCorners = 60.dp
+    // Chrome Night: every active toggle is the one aqua accent.
+    val chromeNight = LocalChromeNight.current
     val inactiveBg = LocalMaterialTheme.current.onSurface.copy(alpha = 0.07f)
     val inactiveContentColor = LocalMaterialTheme.current.onSurface
 
@@ -2780,9 +2784,9 @@ private fun BottomToggleRow(
                 modifier = commonModifier,
                 active = isShuffleEnabled,
                 enabled = !isShuffleTransitionInProgress,
-                activeColor = LocalMaterialTheme.current.primaryFixed,
+                activeColor = if (chromeNight) ChromeNightColors.Accent else LocalMaterialTheme.current.primaryFixed,
                 activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onPrimaryFixed,
+                activeContentColor = if (chromeNight) ChromeNightColors.OnAccent else LocalMaterialTheme.current.onPrimaryFixed,
                 inactiveColor = inactiveBg,
                 inactiveContentColor = inactiveContentColor,
                 onClick = onShuffleToggle,
@@ -2798,9 +2802,9 @@ private fun BottomToggleRow(
             ToggleSegmentButton(
                 modifier = commonModifier,
                 active = repeatActive,
-                activeColor = LocalMaterialTheme.current.secondaryFixed,
+                activeColor = if (chromeNight) ChromeNightColors.Accent else LocalMaterialTheme.current.secondaryFixed,
                 activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onSecondaryFixed,
+                activeContentColor = if (chromeNight) ChromeNightColors.OnAccent else LocalMaterialTheme.current.onSecondaryFixed,
                 inactiveColor = inactiveBg,
                 inactiveContentColor = inactiveContentColor,
                 onClick = onRepeatToggle,
@@ -2810,9 +2814,9 @@ private fun BottomToggleRow(
             ToggleSegmentButton(
                 modifier = commonModifier,
                 active = isFavorite,
-                activeColor = LocalMaterialTheme.current.tertiaryFixed,
+                activeColor = if (chromeNight) ChromeNightColors.Accent else LocalMaterialTheme.current.tertiaryFixed,
                 activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onTertiaryFixed,
+                activeContentColor = if (chromeNight) ChromeNightColors.OnAccent else LocalMaterialTheme.current.onTertiaryFixed,
                 inactiveColor = inactiveBg,
                 inactiveContentColor = inactiveContentColor,
                 onClick = onFavoriteToggle,

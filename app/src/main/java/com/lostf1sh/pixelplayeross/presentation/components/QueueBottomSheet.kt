@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeHairline
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -1934,27 +1936,44 @@ fun QueuePlaylistSongItem(
     selectionChecked: Boolean? = null
 ) {
     val colors = MaterialTheme.colorScheme
+    val chromeNight = LocalChromeNight.current
 
     val cornerRadius by animateDpAsState(
-        targetValue = if (isCurrentSong) 60.dp else 22.dp,
+        targetValue = when {
+            chromeNight -> 6.dp
+            isCurrentSong -> 60.dp
+            else -> 22.dp
+        },
         label = "cornerRadiusAnimation"
     )
 
     val itemShape = RoundedCornerShape(cornerRadius)
 
     val albumCornerRadius by animateDpAsState(
-        targetValue = if (isCurrentSong) 60.dp else 8.dp,
+        targetValue = when {
+            chromeNight -> 3.dp
+            isCurrentSong -> 60.dp
+            else -> 8.dp
+        },
         label = "cornerRadiusAnimation"
     )
 
     val albumShape = RoundedCornerShape(albumCornerRadius)
 
     val elevation by animateDpAsState(
-        targetValue = if (isDragging) 4.dp else 1.dp,
+        targetValue = when {
+            isDragging -> 4.dp
+            chromeNight -> 0.dp
+            else -> 1.dp
+        },
         label = "elevationAnimation"
     )
 
-    val backgroundColor = if (selectionChecked == true) colors.secondaryContainer else colors.surfaceContainerLowest
+    val backgroundColor = when {
+        selectionChecked == true -> colors.secondaryContainer
+        chromeNight && !isDragging -> Color.Transparent
+        else -> colors.surfaceContainerLowest
+    }
     val mvContainerColor = if (isCurrentSong) colors.tertiaryContainer else colors.surfaceContainerHigh
     val mvContentColor = if (isCurrentSong) colors.onTertiaryContainer else colors.onSurface
     val hapticView = LocalView.current
@@ -2049,6 +2068,7 @@ fun QueuePlaylistSongItem(
                     if (h != surfaceHeightPx) surfaceHeightPx = h
                 }
                 .padding(horizontal = 12.dp)
+                .then(if (chromeNight) ChromeHairline else Modifier)
                 .clip(itemShape)
                 .then(
                     if (selectionChecked != null) {
