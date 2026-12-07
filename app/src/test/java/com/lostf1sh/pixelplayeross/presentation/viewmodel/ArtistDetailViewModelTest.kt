@@ -132,6 +132,7 @@ class ArtistDetailViewModelTest {
         musicRepository = musicRepository,
         artistImageRepository = artistImageRepository,
         userPreferencesRepository = userPreferencesRepository,
+        dailyMixManager = mockk(relaxed = true),
         themeStateHolder = mockk(relaxed = true),
         savedStateHandle = SavedStateHandle(mapOf("artistId" to ArtistId.toString()))
     )

@@ -111,7 +111,7 @@ fun SettingsItem(
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier =
                     modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(settingsItemShape())
                             .clickable(onClick = onClick)
     ) {
         Row(
@@ -161,7 +161,7 @@ fun SwitchSettingItem(
 
     Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            modifier = modifier.fillMaxWidth().clip(settingsItemShape())
     ) {
         Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -253,7 +253,7 @@ fun ThemeSelectorItem(
     Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier =
-                    modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                    modifier.fillMaxWidth().clip(settingsItemShape()).clickable {
                         showSheet = true
                     }
     ) {
@@ -426,7 +426,7 @@ fun ExpressiveSettingsGroup(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(if (LocalChromeNight.current) 14.dp else 24.dp))
+            .clip(if (LocalChromeNight.current) ChromeGroupShape else DefaultGroupShape)
             .background(Color.Transparent),
     ) {
         content()
@@ -446,7 +446,7 @@ fun SliderSettingsItem(
 ) {
     Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            modifier = modifier.fillMaxWidth().clip(settingsItemShape())
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -492,7 +492,7 @@ fun RefreshLibraryItem(
 ) {
     Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            modifier = Modifier.fillMaxWidth().clip(settingsItemShape())
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -641,7 +641,7 @@ fun RefreshLyricsItem(
 ) {
     Surface(
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            modifier = Modifier.fillMaxWidth().clip(settingsItemShape())
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -726,7 +726,7 @@ fun ActionSettingsItem(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+        modifier = modifier.fillMaxWidth().clip(settingsItemShape())
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -780,3 +780,12 @@ fun ActionSettingsItem(
         }
     }
 }
+
+private val DefaultItemShape = RoundedCornerShape(10.dp)
+private val ChromeItemShape = RoundedCornerShape(2.dp)
+private val DefaultGroupShape = RoundedCornerShape(24.dp)
+private val ChromeGroupShape = RoundedCornerShape(6.dp)
+
+/** Settings cards: rounded normally, nearly square under Chrome Night. */
+@Composable
+private fun settingsItemShape() = if (LocalChromeNight.current) ChromeItemShape else DefaultItemShape

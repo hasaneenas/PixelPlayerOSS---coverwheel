@@ -3497,7 +3497,7 @@ fun AlbumGridItemRedesigned(
     val gradientBaseColor = if (chromeNight) ChromeNightColors.Panel else itemDesignColorScheme.primaryContainer
     val onGradientColor = if (chromeNight) ChromeNightColors.Text else itemDesignColorScheme.onPrimaryContainer
     val cardShape = remember(customShape, chromeNight) {
-        if (chromeNight) RoundedCornerShape(6.dp) else customShape ?: RoundedCornerShape(20.dp)
+        if (chromeNight) RoundedCornerShape(3.dp) else customShape ?: RoundedCornerShape(20.dp)
     }
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.985f else 1f,

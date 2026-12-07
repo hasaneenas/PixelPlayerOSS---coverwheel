@@ -303,7 +303,7 @@ fun ArtistDetailScreen(
     ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.surface
+        color = if (chromeNight) Color.Transparent else MaterialTheme.colorScheme.surface
     ) {
         Box(modifier = if (chromeNight) Modifier else Modifier.nestedScroll(nestedScrollConnection)) {
             when {
@@ -334,6 +334,7 @@ fun ArtistDetailScreen(
                 }
                 uiState.artist != null && chromeNight -> {
                     val artist = uiState.artist!!
+                    val playCounts by viewModel.playCounts.collectAsStateWithLifecycle()
                     val songs = uiState.songs
                     val current = stablePlayerState.currentSong
                     val playingHere = current != null && songs.any { it.id == current.id }
@@ -341,6 +342,7 @@ fun ArtistDetailScreen(
                         artist = artist,
                         imageUrl = uiState.effectiveImageUrl,
                         songs = songs,
+                        playCounts = playCounts,
                         albumSections = uiState.albumSections,
                         currentSongId = current?.id,
                         currentAlbumId = current?.albumId,

@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross
 
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 
 import android.Manifest
@@ -412,7 +414,7 @@ class MainActivity : ComponentActivity() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Surface(
                         modifier = Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha },
-                        color = MaterialTheme.colorScheme.background
+                        color = if (LocalChromeNight.current) ChromeNightColors.Void else MaterialTheme.colorScheme.background
                     ) {
                         if (showSetupScreen == null) {
                             SetupGateLoadingScreen()
@@ -1233,7 +1235,10 @@ class MainActivity : ComponentActivity() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.9f))
+                .background(
+                    (if (LocalChromeNight.current) ChromeNightColors.Void else MaterialTheme.colorScheme.background)
+                        .copy(alpha = 0.9f)
+                )
                 .clickable(enabled = false, onClick = {}),
             contentAlignment = Alignment.Center
         ) {

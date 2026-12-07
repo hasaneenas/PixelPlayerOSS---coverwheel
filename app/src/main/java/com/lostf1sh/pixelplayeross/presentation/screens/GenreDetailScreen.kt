@@ -1,5 +1,9 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
+import com.lostf1sh.pixelplayeross.ui.theme.MichromaFamily
+import com.lostf1sh.pixelplayeross.presentation.components.ChromeGhostButton
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSwipeToQueue
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafelyReplacing
@@ -328,8 +332,10 @@ fun GenreDetailScreen(
     )
 
     val baseColorScheme = MaterialTheme.colorScheme
+    val chromeNight = LocalChromeNight.current
 
-    val genreColorScheme = remember(themeGenre, decodedGenreId, darkMode, genrePaletteStyle) {
+    val genreColorScheme = remember(themeGenre, decodedGenreId, darkMode, genrePaletteStyle, chromeNight) {
+        if (chromeNight) return@remember baseColorScheme
         com.lostf1sh.pixelplayeross.ui.theme.GenreThemeUtils.getGenreDetailColorScheme(
             genre = themeGenre,
             fallbackGenreId = decodedGenreId,
@@ -338,7 +344,11 @@ fun GenreDetailScreen(
         )
     }
 
-    MaterialTheme(colorScheme = genreColorScheme) {
+    // Chrome Night: the grouped album "cards" become see-through, so songs sit straight on black.
+    val screenColorScheme = remember(genreColorScheme, chromeNight) {
+        if (chromeNight) genreColorScheme.copy(surfaceContainerLow = Color.Transparent) else genreColorScheme
+    }
+    MaterialTheme(colorScheme = screenColorScheme) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -513,7 +523,19 @@ fun GenreDetailScreen(
                         .padding(bottom = fabBottomPadding + 26.dp, end = 16.dp)
                         .zIndex(10f)
                 ) {
-                     MediumFloatingActionButton(
+                     if (chromeNight) {
+                         ChromeGhostButton(
+                             onClick = { showSortSheet = true },
+                             modifier = Modifier.background(ChromeNightColors.Panel, CircleShape)
+                         ) {
+                             Icon(
+                                 imageVector = Icons.Rounded.MoreVert,
+                                 contentDescription = stringResource(R.string.cd_options),
+                                 tint = ChromeNightColors.Text,
+                                 modifier = Modifier.size(22.dp)
+                             )
+                         }
+                     } else MediumFloatingActionButton(
                         onClick = { showSortSheet = true },
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -909,6 +931,10 @@ fun GenreArtistHeader(
     artistName: String,
     artistImageUrl: String?
 ) {
+    if (LocalChromeNight.current) {
+        ChromeGenreSectionHeader(artistName, artistImageUrl)
+        return
+    }
     val headerShape = remember {
         AbsoluteSmoothCornerShape(
             cornerRadiusTR = 24.dp, smoothnessAsPercentTR = 60,
@@ -987,6 +1013,10 @@ fun GenreAlbumHeader(
     useArtistStyle: Boolean,
     onSongClick: (Song) -> Unit
 ) {
+    if (LocalChromeNight.current) {
+        ChromeGenreAlbumHeader(album, onSongClick)
+        return
+    }
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f)
     val shape = remember(useArtistStyle) {
         if (useArtistStyle) {
@@ -1130,6 +1160,77 @@ fun GenreSongItemWrapper(
              )
              
              if (isLastInAlbum) Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+/** Chrome Night artist divider: small square portrait and the name as a spaced Michroma label. */
+@Composable
+private fun ChromeGenreSectionHeader(artistName: String, artistImageUrl: String?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 6.dp)
+    ) {
+        SmartImage(
+            model = artistImageUrl,
+            contentDescription = artistName,
+            targetSize = SmartImageCompactListTargetSize,
+            shape = RoundedCornerShape(2.dp),
+            modifier = Modifier.size(28.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = artistName.uppercase(),
+            fontFamily = MichromaFamily,
+            fontSize = 11.sp,
+            letterSpacing = 2.4.sp,
+            color = ChromeNightColors.Muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** Chrome Night album row: flat 2D cover, title, count, ghost play. */
+@Composable
+private fun ChromeGenreAlbumHeader(album: AlbumData, onSongClick: (Song) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)
+    ) {
+        SmartImage(
+            model = album.artUri,
+            contentDescription = null,
+            targetSize = SmartImageCompactListTargetSize,
+            shape = RoundedCornerShape(2.dp),
+            modifier = Modifier.size(48.dp)
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = album.name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = ChromeNightColors.Text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = formatSongCount(album.songs.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = ChromeNightColors.Muted
+            )
+        }
+        ChromeGhostButton(onClick = { album.songs.firstOrNull()?.let(onSongClick) }) {
+            Icon(
+                Icons.Rounded.PlayArrow,
+                contentDescription = stringResource(R.string.cd_play_album),
+                tint = ChromeNightColors.Text,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }

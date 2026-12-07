@@ -56,6 +56,8 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
+import com.lostf1sh.pixelplayeross.ui.theme.chromeGloss
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -360,7 +362,7 @@ fun StatsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
+                .background(if (LocalChromeNight.current) Color.Transparent else MaterialTheme.colorScheme.surface)
                 .nestedScroll(nestedScrollConnection)
         ) {
             if (uiState.isLoading && summary == null) {
@@ -1239,6 +1241,7 @@ private fun ListeningTimelineSection(
                 ToggleButton(
                     checked = isSelected,
                     onCheckedChange = { onMetricSelected(metric) },
+                    modifier = Modifier.chromeGloss(CircleShape, isSelected && LocalChromeNight.current),
                     colors = ToggleButtonDefaults.colors(
                         checkedContainerColor = MaterialTheme.colorScheme.primary,
                         checkedContentColor = MaterialTheme.colorScheme.onPrimary,
@@ -1970,6 +1973,7 @@ private fun RotationTabSelector(
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
+    val chromeNight = LocalChromeNight.current
     val requesters = remember(tabs.size) { List(tabs.size) { BringIntoViewRequester() } }
     LaunchedEffect(selectedTabIndex, tabs.size) {
         requesters.getOrNull(selectedTabIndex)?.bringIntoView()
@@ -1993,6 +1997,7 @@ private fun RotationTabSelector(
                         modifier = Modifier
                             .bringIntoViewRequester(requesters[index])
                             .height(52.dp)
+                            .chromeGloss(CircleShape, selected && chromeNight)
                             .semantics { role = Role.Tab },
                         shapes = when (index) {
                             0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()

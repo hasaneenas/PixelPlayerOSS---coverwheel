@@ -1,6 +1,5 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
-import com.lostf1sh.pixelplayeross.ui.theme.chromeGloss
 import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
 import com.lostf1sh.pixelplayeross.presentation.components.ChromeAquaPill
@@ -615,8 +614,7 @@ fun PlaylistDetailScreen(
                         },
                         modifier = Modifier
                             .weight(1f)
-                            .height(76.dp)
-                            .chromeGloss(playItShape, chromeNight),
+                            .height(76.dp),
                         enabled = !isSelectionMode && localReorderableSongs.isNotEmpty(),
                         shape = AbsoluteSmoothCornerShape(
                             cornerRadiusTL = 60.dp,

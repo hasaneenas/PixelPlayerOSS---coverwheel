@@ -339,7 +339,7 @@ private fun SpeedDialTileView(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val chromeNight = LocalChromeNight.current
-    val shape = RoundedCornerShape(if (chromeNight) 6.dp else 10.dp)
+    val shape = RoundedCornerShape(if (chromeNight) 3.dp else 10.dp)
     val hasArrow = tile !is SpeedDialTile.SongTile
 
     Box(modifier = modifier) {

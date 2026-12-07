@@ -230,7 +230,7 @@ fun PixelPlayerTheme(
                 interfaceAppearance.useSystemFont -> SystemTypography
                 else -> Typography
             },
-            shapes = Shapes,
+            shapes = if (isChromeNight) ChromeNightShapes else Shapes,
             content = content
         )
     }

@@ -1,5 +1,10 @@
 package com.lostf1sh.pixelplayeross.presentation.screens.search.components
 
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
+import com.lostf1sh.pixelplayeross.ui.theme.chromeSheen
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import com.lostf1sh.pixelplayeross.ui.theme.withInterfaceFont
 
 import androidx.annotation.OptIn
@@ -215,10 +220,20 @@ private fun GenreCard(
             fallbackGenreId = genre.id
         )
     }
-    val backgroundColor = themeColor.container
-    val onBackgroundColor = themeColor.onContainer
+    val chromeNight = LocalChromeNight.current
+    val backgroundColor = if (chromeNight) ChromeNightColors.Panel else themeColor.container
+    // Chrome Night: dark glass tile, the genre colour only as a tint fading down from the top.
+    val chromeTileBrush = remember(themeColor, chromeNight) {
+        if (!chromeNight) null else Brush.verticalGradient(
+            0f to themeColor.container.copy(alpha = 0.55f),
+            0.55f to themeColor.container.copy(alpha = 0.12f),
+            1f to Color.Transparent
+        )
+    }
+    val onBackgroundColor = if (chromeNight) ChromeNightColors.Text else themeColor.onContainer
+    val iconTint = if (chromeNight) themeColor.onContainer.copy(alpha = 0.5f) else themeColor.onContainer
 
-    val shape = RoundedCornerShape(20.dp)
+    val shape = if (chromeNight) ChromeTileShape else DefaultTileShape
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.98f else 1f,
         animationSpec = tween(durationMillis = 200),
@@ -262,8 +277,10 @@ private fun GenreCard(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(shape)
                 .background(backgroundColor)
+                .then(if (chromeTileBrush != null) Modifier.background(chromeTileBrush) else Modifier)
+                .chromeSheen(shape, chromeNight)
         ) {
             val titleStartPadding = 14.dp
             val titleEndPadding = if (isGridView) 14.dp else 96.dp
@@ -291,7 +308,7 @@ private fun GenreCard(
                     modifier = Modifier
                         .fillMaxSize()
                         .alpha(0.55f),
-                    colorFilter = ColorFilter.tint(onBackgroundColor),
+                    colorFilter = ColorFilter.tint(iconTint),
                     contentScale = ContentScale.Crop
                 )
             }
@@ -354,3 +371,6 @@ private fun GenreCard(
         }
     }
 }
+
+private val DefaultTileShape = RoundedCornerShape(20.dp)
+private val ChromeTileShape = RoundedCornerShape(3.dp)

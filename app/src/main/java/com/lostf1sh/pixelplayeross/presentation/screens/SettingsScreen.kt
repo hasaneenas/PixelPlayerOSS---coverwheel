@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.ChromeMenuRow
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 
 import androidx.activity.compose.BackHandler
@@ -264,7 +266,7 @@ fun SettingsScreen(
             item {
                 Surface(
                     onClick = { isSearchActive = true },
-                    shape = RoundedCornerShape(28.dp),
+                    shape = if (LocalChromeNight.current) RoundedCornerShape(3.dp) else RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -316,7 +318,7 @@ fun SettingsScreen(
                                 shape = shape
                             )
                         }
-                        if (index < mainSettingsEntries.lastIndex) {
+                        if (index < mainSettingsEntries.lastIndex && !LocalChromeNight.current) {
                             Spacer(modifier = Modifier.height(2.dp))
                         }
                     }
@@ -452,6 +454,12 @@ fun ExpressiveNavigationItem(
     onClick: () -> Unit,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp)
 ) {
+    if (LocalChromeNight.current) {
+        ChromeMenuRow(title = title, subtitle = subtitle, onClick = onClick) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(22.dp))
+        }
+        return
+    }
     Surface(
         onClick = onClick,
         shape = shape,
@@ -507,6 +515,20 @@ fun ExpressiveCategoryItem(
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp),
     customColors: Pair<Color, Color>? = null
 ) {
+    if (LocalChromeNight.current) {
+        ChromeMenuRow(
+            title = stringResource(category.titleRes),
+            subtitle = stringResource(category.subtitleRes),
+            onClick = onClick
+        ) {
+            if (category.icon != null) {
+                Icon(imageVector = category.icon, contentDescription = null, modifier = Modifier.size(22.dp))
+            } else if (category.iconRes != null) {
+                Icon(painter = painterResource(id = category.iconRes), contentDescription = null, modifier = Modifier.size(22.dp))
+            }
+        }
+        return
+    }
     Surface(
         onClick = onClick,
         shape = shape,

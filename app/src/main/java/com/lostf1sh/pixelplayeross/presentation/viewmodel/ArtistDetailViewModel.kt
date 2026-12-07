@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.DailyMixManager
 import com.lostf1sh.pixelplayeross.data.model.Artist
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
@@ -67,6 +68,7 @@ class ArtistDetailViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val artistImageRepository: ArtistImageRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val dailyMixManager: DailyMixManager,
     val themeStateHolder: ThemeStateHolder,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -112,11 +114,24 @@ class ArtistDetailViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
+    /** All-time play counts by song id (only songs played at least once), for "Top songs". */
+    private val _playCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val playCounts: StateFlow<Map<String, Int>> = _playCounts.asStateFlow()
+
     private var currentLoadJob: Job? = null
     private var loadedArtistId: Long? = null
 
     private fun loadArtistData(id: Long) {
         loadedArtistId = id
+        viewModelScope.launch {
+            _playCounts.value = runCatching {
+                buildMap {
+                    dailyMixManager.getAllEngagementStats().forEach { (songId, stats) ->
+                        if (stats.playCount > 0) put(songId, stats.playCount)
+                    }
+                }
+            }.getOrDefault(emptyMap())
+        }
         currentLoadJob?.cancel()
         currentLoadJob = viewModelScope.launch {
             Timber.tag("ArtistDebug").d("loadArtistData: id=$id")

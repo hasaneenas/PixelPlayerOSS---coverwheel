@@ -71,6 +71,7 @@
     <string name="chrome_shuffle">Shuffle</string>
     <string name="chrome_play">Play</string>
     <string name="chrome_songs_label">SONGS</string>
+    <string name="chrome_top_songs_label">TOP SONGS</string>
     <string name="chrome_albums_label">ALBUMS</string>
     <string name="chrome_see_all">See all</string>
     <string name="chrome_show_less">Show less</string>

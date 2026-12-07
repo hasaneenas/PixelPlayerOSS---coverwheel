@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.unit.dp
 
 /*
  * Chrome Night: black space, one aqua accent, chrome only on things you press.
@@ -54,7 +55,8 @@ val ChromeNightColorScheme: ColorScheme = darkColorScheme(
     onTertiary = ChromeNightColors.OnAccent,
     tertiaryContainer = Color(0xFF15303F),
     onTertiaryContainer = Color(0xFFCDEFFF),
-    background = ChromeNightColors.Void,
+    // Transparent so each screen shows the glossy floor that ScreenWrapper paints behind it.
+    background = Color.Transparent,
     onBackground = ChromeNightColors.Text,
     surface = ChromeNightColors.Void,
     onSurface = ChromeNightColors.Text,
@@ -95,6 +97,17 @@ fun ColorScheme.withChromeNightSurfaces(): ColorScheme = copy(
     onSurface = ChromeNightColors.Text,
 )
 
+/**
+ * The Cover Flow floor, app-wide: black at the top, a dim glossy floor rising toward the bottom.
+ * Painted once per screen by ScreenWrapper.
+ */
+val ChromeFloorBrush = Brush.verticalGradient(
+    0f to ChromeNightColors.Void,
+    0.45f to Color(0xFF060608),
+    0.72f to Color(0xFF0D0E11),
+    1f to Color(0xFF17181C)
+)
+
 /** Glass highlight over the top half and a hard mid-line, one cached brush per size. */
 private val GlossBrush = Brush.verticalGradient(
     0f to Color.White.copy(alpha = 0.50f),
@@ -120,6 +133,29 @@ fun Modifier.chromeGloss(shape: Shape, enabled: Boolean): Modifier =
         }
     }
 
+/** A faint version of the gloss for big surfaces (tiles, panels): lit top, soft floor reflection. */
+private val SheenBrush = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.10f),
+    0.48f to Color.White.copy(alpha = 0.025f),
+    0.5f to Color.Transparent,
+    0.85f to Color.Transparent,
+    1f to Color.White.copy(alpha = 0.04f)
+)
+
+/** Soft sheen over a surface, the panel equivalent of [chromeGloss]. */
+fun Modifier.chromeSheen(shape: Shape, enabled: Boolean): Modifier =
+    if (!enabled) {
+        this
+    } else {
+        drawWithCache {
+            val outline = shape.createOutline(size, layoutDirection, this)
+            onDrawWithContent {
+                drawContent()
+                drawOutline(outline, SheenBrush)
+            }
+        }
+    }
+
 private val HairlineColor = Color.White.copy(alpha = 0.07f)
 
 /** One-pixel divider along the bottom edge, as in the Chrome Night lists. Shared, no allocation per row. */
@@ -127,3 +163,12 @@ val ChromeHairline: Modifier = Modifier.drawBehind {
     val y = size.height - 0.5f
     drawLine(HairlineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
 }
+
+/** Near-square corners everywhere the theme's shapes are used (sheets, dialogs, menus, cards). */
+val ChromeNightShapes = androidx.compose.material3.Shapes(
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(2.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(3.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+)

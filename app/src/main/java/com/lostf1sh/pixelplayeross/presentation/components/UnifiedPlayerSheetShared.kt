@@ -3,6 +3,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
 import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
+import androidx.compose.ui.graphics.Color
 import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -101,7 +102,7 @@ internal fun MiniPlayerContentInternal(
                 SmartImage(
                     model = albumArtModel,
                     contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
-                    shape = CircleShape,
+                    shape = if (LocalChromeNight.current) MiniArtChromeShape else CircleShape,
                     targetSize = Size(150, 150),
                     modifier = Modifier.size(44.dp)
                 )
@@ -160,11 +161,15 @@ internal fun MiniPlayerContentInternal(
         // Media transport controls stay left-to-right in RTL locales.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val chromeNight = LocalChromeNight.current
+                // Chrome Night: bare white skip icons instead of album-coloured discs.
+                val skipBackground = if (chromeNight) Color.Transparent else LocalMaterialTheme.current.onPrimary
+                val skipTint = if (chromeNight) ChromeNightColors.Text else LocalMaterialTheme.current.primary
                 Box(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(LocalMaterialTheme.current.onPrimary)
+                        .background(skipBackground)
                         .clickable(
                             interactionSource = previousInteraction,
                             indication = miniPlayerIndication,
@@ -178,7 +183,7 @@ internal fun MiniPlayerContentInternal(
                     Icon(
                         imageVector = Icons.Rounded.SkipPrevious,
                         contentDescription = stringResource(R.string.previous_track),
-                        tint = LocalMaterialTheme.current.primary,
+                        tint = skipTint,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -190,7 +195,6 @@ internal fun MiniPlayerContentInternal(
                     animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                     label = "MiniPlayerPlayPauseCorner"
                 )
-                val chromeNight = LocalChromeNight.current
                 Box(
                     modifier = Modifier
                         .size(36.dp)
@@ -225,7 +229,7 @@ internal fun MiniPlayerContentInternal(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(LocalMaterialTheme.current.onPrimary)
+                        .background(skipBackground)
                         .clickable(
                             interactionSource = nextInteraction,
                             indication = miniPlayerIndication,
@@ -236,7 +240,7 @@ internal fun MiniPlayerContentInternal(
                     Icon(
                         imageVector = Icons.Rounded.SkipNext,
                         contentDescription = stringResource(R.string.next_track),
-                        tint = LocalMaterialTheme.current.primary,
+                        tint = skipTint,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -244,3 +248,6 @@ internal fun MiniPlayerContentInternal(
         }
     }
 }
+
+/** Chrome Night shows the mini player's cover as a flat square, like Cover Flow. */
+private val MiniArtChromeShape = RoundedCornerShape(3.dp)

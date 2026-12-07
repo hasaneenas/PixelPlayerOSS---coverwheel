@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeFloorBrush
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -49,6 +51,7 @@ internal fun ScreenSurface(
     content: @Composable () -> Unit
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
+    val chromeNight = LocalChromeNight.current
 
     // Seed from the entry's current state; the observer below keeps it in sync afterwards.
     var isResumed by remember {
@@ -118,7 +121,10 @@ internal fun ScreenSurface(
                     this.clip = false
                 }
             }
-            .background(MaterialTheme.colorScheme.background)
+            .then(
+                if (chromeNight) Modifier.background(ChromeFloorBrush)
+                else Modifier.background(MaterialTheme.colorScheme.background)
+            )
     ) {
         content()
 

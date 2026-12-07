@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafelyReplacing
 
@@ -311,7 +312,8 @@ fun SearchScreen(
         showSongInfoBottomSheet = true
     }
 
-    val searchbarCornerRadius = 28.dp
+    val chromeSearch = LocalChromeNight.current
+    val searchbarCornerRadius = if (chromeSearch) 3.dp else 28.dp
 
     val dm = LocalPixelPlayerDarkTheme.current
 
@@ -440,6 +442,7 @@ fun SearchScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(searchbarCornerRadius)),
+                        shape = RoundedCornerShape(searchbarCornerRadius),
                         colors = SearchBarDefaults.colors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
                             dividerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),

@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -76,6 +76,7 @@ internal fun ChromeArtistContent(
     artist: Artist,
     imageUrl: String?,
     songs: List<Song>,
+    playCounts: Map<String, Int>,
     albumSections: List<ArtistAlbumSection>,
     currentSongId: String?,
     currentAlbumId: Long?,
@@ -96,7 +97,12 @@ internal fun ChromeArtistContent(
     val albums = remember(albumSections) { albumSections.filter { it.songs.isNotEmpty() } }
     val isPlayingHere = isPlaying && songs.any { it.id == currentSongId }
     var showAllSongs by rememberSaveable(artist.id) { mutableStateOf(false) }
-    val shownSongs = if (showAllSongs) songs else songs.take(SONGS_PREVIEW)
+    // Most-played first (all-time plays); unplayed songs keep their library order after them.
+    val hasPlays = remember(songs, playCounts) { songs.any { (playCounts[it.id] ?: 0) > 0 } }
+    val rankedSongs = remember(songs, playCounts) {
+        if (hasPlays) songs.sortedByDescending { playCounts[it.id] ?: 0 } else songs
+    }
+    val shownSongs = if (showAllSongs) rankedSongs else rankedSongs.take(SONGS_PREVIEW)
 
     val flowState = rememberCoverFlowState()
     val playingAlbumIndex = remember(albums, currentAlbumId) { albums.indexOfFirst { it.albumId == currentAlbumId } }
@@ -230,22 +236,33 @@ internal fun ChromeArtistContent(
         if (songs.isNotEmpty()) {
             item(key = "chrome_artist_songs_label", contentType = "chrome_label") {
                 SectionLabel(
-                    text = stringResource(R.string.chrome_songs_label),
+                    text = stringResource(if (hasPlays) R.string.chrome_top_songs_label else R.string.chrome_songs_label),
                     action = if (songs.size > SONGS_PREVIEW) {
                         stringResource(if (showAllSongs) R.string.chrome_show_less else R.string.chrome_see_all)
                     } else null,
                     onAction = { showAllSongs = !showAllSongs }
                 )
             }
-            items(shownSongs, key = { "chrome_artist_song_${it.id}" }, contentType = { "song" }) { song ->
+            itemsIndexed(shownSongs, key = { _, song -> "chrome_artist_song_${song.id}" }, contentType = { _, _ -> "song" }) { index, song ->
+                val plays = playCounts[song.id] ?: 0
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = if (plays > 0) "${index + 1}" else "",
+                        fontFamily = MichromaFamily,
+                        fontSize = 12.sp,
+                        color = ChromeNightColors.Accent,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.width(30.dp)
+                    )
                 EnhancedSongListItem(
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
                     song = song,
                     isPlaying = isPlaying,
                     isCurrentSong = song.id == currentSongId,
                     onMoreOptionsClick = { onSongMore(it) },
                     onClick = { onSongClick(song) }
                 )
+                }
             }
         }
 

@@ -183,7 +183,7 @@ fun EnhancedSongListItem(
     }
 
     // Chrome Night: flat rows and near-square art instead of morphing pills.
-    val animatedCornerRadius = if (chromeNight) 6.dp else lerpDp(24.dp, 50.dp, highlightProgress)
+    val animatedCornerRadius = if (chromeNight) 3.dp else lerpDp(24.dp, 50.dp, highlightProgress)
     val animatedAlbumCornerRadius = if (chromeNight) 3.dp else lerpDp(10.dp, 50.dp, highlightProgress)
     val selectionScale = lerpFloat(1f, 0.98f, selectionScaleProgress)
     val selectionBorderWidth = lerpDp(0.dp, 2.5.dp, selectionVisualProgress)
