@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross
 
+import com.lostf1sh.pixelplayeross.presentation.navigation.MusicLinks
+import com.lostf1sh.pixelplayeross.presentation.navigation.LocalMusicLinks
 import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
@@ -685,7 +687,10 @@ class MainActivity : ComponentActivity() {
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
-            MainUI(playerViewModel, navController)
+            val musicLinks = remember(navController) { MusicLinks(navController) }
+            CompositionLocalProvider(LocalMusicLinks provides musicLinks) {
+                MainUI(playerViewModel, navController)
+            }
 
             if (canShowLoadingIndicator) {
                 LoadingOverlay(syncProgress)

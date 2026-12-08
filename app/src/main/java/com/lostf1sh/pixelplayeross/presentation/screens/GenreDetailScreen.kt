@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.navigation.LocalMusicLinks
 import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
 import com.lostf1sh.pixelplayeross.ui.theme.MichromaFamily
@@ -333,6 +334,7 @@ fun GenreDetailScreen(
 
     val baseColorScheme = MaterialTheme.colorScheme
     val chromeNight = LocalChromeNight.current
+    val musicLinks = LocalMusicLinks.current
 
     val genreColorScheme = remember(themeGenre, decodedGenreId, darkMode, genrePaletteStyle, chromeNight) {
         if (chromeNight) return@remember baseColorScheme
@@ -403,9 +405,21 @@ fun GenreDetailScreen(
                 ) { item ->
                     when (item) {
                         is GenreDetailListItem.ArtistHeader -> {
-                            GenreArtistHeader(item.artistName, item.artistImageUrl)
+                            Box(
+                                Modifier.clickable(enabled = musicLinks != null && item.artistId > 0L) {
+                                    musicLinks?.openArtist(item.artistId)
+                                }
+                            ) {
+                                GenreArtistHeader(item.artistName, item.artistImageUrl)
+                            }
                         }
                         is GenreDetailListItem.AlbumHeader -> {
+                            val albumId = item.album.songs.firstOrNull()?.albumId ?: 0L
+                            Box(
+                                Modifier.clickable(enabled = musicLinks != null && albumId > 0L) {
+                                    musicLinks?.openAlbum(albumId)
+                                }
+                            ) {
                             GenreAlbumHeader(
                                 album = item.album,
                                 useArtistStyle = item.useArtistStyle,
@@ -413,6 +427,7 @@ fun GenreDetailScreen(
                                     playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
                                 }
                             )
+                            }
                         }
                         is GenreDetailListItem.SongItem -> {
                             GenreSongItemWrapper(

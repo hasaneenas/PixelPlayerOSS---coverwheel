@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.navigation.LocalMusicLinks
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -341,9 +342,14 @@ fun CoverFlowScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp, vertical = 16.dp)
                 ) { album ->
+                    val musicLinks = LocalMusicLinks.current
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = musicLinks != null && album != null) {
+                                album?.let { musicLinks?.openAlbum(it.id) }
+                            }
                     ) {
                         Text(
                             text = album?.title.orEmpty(),

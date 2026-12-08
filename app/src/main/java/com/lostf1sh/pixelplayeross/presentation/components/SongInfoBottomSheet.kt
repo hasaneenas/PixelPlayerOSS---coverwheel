@@ -2,6 +2,10 @@
 
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -344,6 +348,47 @@ fun SongInfoBottomSheet(
         heightAnimationEnabled = true
     }
 
+    val shareSong: () -> Unit = {
+        try {
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "audio/*"
+                putExtra(Intent.EXTRA_STREAM, song.contentUriString.toUri())
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(
+                Intent.createChooser(
+                    shareIntent,
+                    context.getString(R.string.song_info_share_chooser_title)
+                )
+            )
+        } catch (e: Exception) {
+            Toast.makeText(
+            context,
+            context.getString(R.string.error_share_song_format, e.localizedMessage ?: ""),
+            Toast.LENGTH_LONG
+        ).show()
+        }
+    }
+    val deleteOrDownload: () -> Unit = {
+        if (isCloudSong) {
+            when (offlineDownload?.status) {
+                OfflineDownloadStatus.FAILED ->
+                    songInfoViewModel.retryOfflineDownload(song)
+                else -> songInfoViewModel.toggleOfflineDownload(song)
+            }
+        } else {
+            (context as? Activity)?.let { activity ->
+                onDeleteFromDevice(activity, song) { result ->
+                    if (result) {
+                        removeFromListTrigger()
+                        onDismiss()
+                    }
+                }
+            }
+        }
+    }
+    val chromeNight = LocalChromeNight.current
+
     ModalBottomSheet(
         onDismissRequest = {
             if (!showEditSheet) {
@@ -377,11 +422,38 @@ fun SongInfoBottomSheet(
                             SmartImage(
                                 model = song.albumArtUriString,
                                 contentDescription = stringResource(R.string.widget_album_art),
-                                shape = albumArtShape,
-                                modifier = Modifier.size(80.dp),
+                                shape = if (chromeNight) ChromeSheetArtShape else albumArtShape,
+                                modifier = Modifier.size(if (chromeNight) 64.dp else 80.dp),
                                 contentScale = ContentScale.Crop
                             )
-                            Box(
+                            if (chromeNight) {
+                                // Plain title; artist and album lines open their pages.
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = song.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = ChromeNightColors.Text,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = song.displayArtist,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = ChromeNightColors.Accent,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.clickable(onClick = onNavigateToArtist)
+                                    )
+                                    Text(
+                                        text = song.album,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ChromeNightColors.Muted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.clickable(onClick = onNavigateToAlbum)
+                                    )
+                                }
+                            } else Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight(),
@@ -394,7 +466,16 @@ fun SongInfoBottomSheet(
                                 )
                             }
                             val isEditable = remember(song) { songInfoViewModel.isSongEditable(song) }
-                            if (isEditable) {
+                            if (isEditable && chromeNight) {
+                                ChromeGhostButton(onClick = { showEditSheet = true }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Edit,
+                                        contentDescription = stringResource(R.string.cd_edit_song_metadata),
+                                        tint = ChromeNightColors.Text,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            } else if (isEditable) {
                                 FilledTonalIconButton(
                                     modifier = Modifier
                                         .fillMaxHeight()
@@ -439,7 +520,41 @@ fun SongInfoBottomSheet(
                             verticalAlignment = Alignment.Top
                         ) { page ->
                             when (page) {
-                                0 -> {
+                                0 -> if (chromeNight) {
+                                    val isDelete = !isCloudSong
+                                    ChromeSongOptions(
+                                        isFavorite = isFavorite,
+                                        deleteLabel = when (offlineDownload?.status) {
+                                            OfflineDownloadStatus.QUEUED -> stringResource(R.string.cloud_download_queued)
+                                            OfflineDownloadStatus.DOWNLOADING -> offlineDownload?.progress
+                                                ?.let { stringResource(R.string.cloud_download_progress, (it * 100).toInt()) }
+                                                ?: stringResource(R.string.cloud_downloading)
+                                            OfflineDownloadStatus.COMPLETE -> stringResource(R.string.cloud_remove_download)
+                                            OfflineDownloadStatus.FAILED -> stringResource(R.string.cloud_download_retry)
+                                            null -> stringResource(if (isCloudSong) R.string.cloud_download_action else R.string.delete_action)
+                                        },
+                                        deleteIcon = when {
+                                            offlineDownload?.status == OfflineDownloadStatus.COMPLETE -> Icons.Rounded.CloudDone
+                                            isCloudSong -> Icons.Rounded.CloudDownload
+                                            else -> Icons.Default.DeleteForever
+                                        },
+                                        isDelete = isDelete,
+                                        showRingtone = !isCloudSong,
+                                        sourceUrlAvailable = sourceUrl != null,
+                                        onPlay = onPlaySong,
+                                        onToggleFavorite = onToggleFavorite,
+                                        onShare = shareSong,
+                                        onAddToQueue = onAddToQueue,
+                                        onPlayNext = onAddNextToQueue,
+                                        onAddToPlaylist = onAddToPlayList,
+                                        onGoToArtist = onNavigateToArtist,
+                                        onGoToAlbum = onNavigateToAlbum,
+                                        onOpenSource = { sourceUrl?.let { openSongSourceUrl(context, it) } },
+                                        onSetAsSound = { showTonePickerDialog = true },
+                                        onMusicBrainz = { songInfoViewModel.searchMusicBrainz(song) },
+                                        onDeleteOrDownload = deleteOrDownload
+                                    )
+                                } else {
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxWidth(),
@@ -493,27 +608,7 @@ fun SongInfoBottomSheet(
                                                     modifier = Modifier
                                                         .weight(0.25f)
                                                         .fillMaxHeight(),
-                                                    onClick = {
-                                                        try {
-                                                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                                                type = "audio/*"
-                                                                putExtra(Intent.EXTRA_STREAM, song.contentUriString.toUri())
-                                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                            }
-                                                            context.startActivity(
-                                                                Intent.createChooser(
-                                                                    shareIntent,
-                                                                    context.getString(R.string.song_info_share_chooser_title)
-                                                                )
-                                                            )
-                                                        } catch (e: Exception) {
-                                                            Toast.makeText(
-                                                            context,
-                                                            context.getString(R.string.error_share_song_format, e.localizedMessage ?: ""),
-                                                            Toast.LENGTH_LONG
-                                                        ).show()
-                                                        }
-                                                    },
+                                                    onClick = shareSong,
                                                     shape = CircleShape
                                                 ) {
                                                     Icon(
@@ -616,24 +711,7 @@ fun SongInfoBottomSheet(
                                                         )
                                                     },
                                                     shape = CircleShape,
-                                                    onClick = {
-                                                        if (isCloudSong) {
-                                                            when (offlineDownload?.status) {
-                                                                OfflineDownloadStatus.FAILED ->
-                                                                    songInfoViewModel.retryOfflineDownload(song)
-                                                                else -> songInfoViewModel.toggleOfflineDownload(song)
-                                                            }
-                                                        } else {
-                                                            (context as? Activity)?.let { activity ->
-                                                                onDeleteFromDevice(activity, song) { result ->
-                                                                    if (result) {
-                                                                        removeFromListTrigger()
-                                                                        onDismiss()
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
+                                                    onClick = deleteOrDownload
                                                 ) {
                                                     Icon(
                                                         when (offlineDownload?.status) {
@@ -1359,3 +1437,6 @@ private fun SongInfoSegmentedListItem(
         )
     }
 }
+
+/** Chrome Night: flat square cover in the song sheet header. */
+private val ChromeSheetArtShape = RoundedCornerShape(2.dp)

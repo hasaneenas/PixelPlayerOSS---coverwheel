@@ -74,6 +74,11 @@ class ArtistDetailViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ArtistDetailUiState())
+
+    // Declared before init: init loads the artist straight away on Main.immediate and writes this.
+    /** All-time play counts by song id (only songs played at least once), for "Top songs". */
+    private val _playCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val playCounts: StateFlow<Map<String, Int>> = _playCounts.asStateFlow()
     val uiState: StateFlow<ArtistDetailUiState> = _uiState.asStateFlow()
 
     /**
@@ -113,10 +118,6 @@ class ArtistDetailViewModel @Inject constructor(
             }
             .launchIn(viewModelScope)
     }
-
-    /** All-time play counts by song id (only songs played at least once), for "Top songs". */
-    private val _playCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
-    val playCounts: StateFlow<Map<String, Int>> = _playCounts.asStateFlow()
 
     private var currentLoadJob: Job? = null
     private var loadedArtistId: Long? = null

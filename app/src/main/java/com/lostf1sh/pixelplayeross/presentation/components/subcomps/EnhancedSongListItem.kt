@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components.subcomps
 
+import com.lostf1sh.pixelplayeross.presentation.navigation.LocalMusicLinks
+import androidx.compose.foundation.clickable
 import com.lostf1sh.pixelplayeross.ui.theme.ChromeHairline
 import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import androidx.compose.animation.core.animateFloat
@@ -428,12 +430,18 @@ fun EnhancedSongListItem(
                         )
                     }
                     Spacer(modifier = Modifier.height(if (chromeNight) 2.dp else 4.dp))
+                    // Tapping the artist name opens their page (not while picking songs).
+                    val musicLinks = LocalMusicLinks.current
+                    val artistLinkable = musicLinks != null && !isSelectionMode && song.artistId > 0L
                     Text(
                         text = song.displayArtist,
                         style = if (chromeNight) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                         color = contentColor.copy(alpha = 0.7f),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = if (artistLinkable) {
+                            Modifier.clickable { musicLinks?.openArtist(song.artistId) }
+                        } else Modifier
                     )
                 }
                 

@@ -60,7 +60,8 @@ sealed class GenreDetailListItem {
     data class ArtistHeader(
         override val key: String,
         val artistName: String,
-        val artistImageUrl: String? = null
+        val artistImageUrl: String? = null,
+        val artistId: Long = 0L
     ) : GenreDetailListItem()
 
     data class AlbumHeader(
@@ -253,7 +254,8 @@ class GenreDetailViewModel @Inject constructor(
                     items.add(GenreDetailListItem.ArtistHeader(
                         key = "header_${section.id}", 
                         artistName = section.artistName,
-                        artistImageUrl = artistMap[section.artistName.trim().lowercase()]
+                        artistImageUrl = artistMap[section.artistName.trim().lowercase()],
+                        artistId = section.albums.firstOrNull()?.songs?.firstOrNull()?.artistId ?: 0L
                     ))
                     section.albums.forEachIndexed { albumIndex, album ->
                         if (albumIndex > 0) {
