@@ -521,6 +521,12 @@ fun SettingsCategoryScreen(
                                     valueText = { value -> "${value.toInt()}" },
                                     modifier = Modifier.settingHighlight("item_library_min_tracks", highlightKey)
                                 )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_complete_albums_only),
+                                    subtitle = stringResource(R.string.setcat_complete_albums_only_desc),
+                                    checked = uiState.completeAlbumsOnly,
+                                    onCheckedChange = settingsViewModel::setCompleteAlbumsOnly
+                                )
                                 SliderSettingsItem(
                                     label = stringResource(R.string.setcat_min_tracks_per_artist),
                                     value = minTracksPerArtistDraft,

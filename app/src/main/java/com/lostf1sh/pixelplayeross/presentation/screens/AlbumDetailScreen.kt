@@ -2,6 +2,10 @@
 
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.ToListenViewModel
+import com.lostf1sh.pixelplayeross.presentation.components.DetailHeroMenuAction
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.BookmarkRemove
 import com.lostf1sh.pixelplayeross.ui.theme.withChromeNightSurfaces
 import com.lostf1sh.pixelplayeross.ui.theme.LocalChromeNight
 import com.lostf1sh.pixelplayeross.ui.theme.withInterfaceFont
@@ -138,9 +142,11 @@ fun AlbumDetailScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
     viewModel: AlbumDetailViewModel = hiltViewModel(),
-    playlistViewModel: PlaylistViewModel = hiltViewModel()
+    playlistViewModel: PlaylistViewModel = hiltViewModel(),
+    toListenViewModel: ToListenViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val toListenIds by toListenViewModel.albumIds.collectAsStateWithLifecycle()
     val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     val isMiniPlayerVisible by remember {
         derivedStateOf { stablePlayerState.currentSong != null }
@@ -276,11 +282,23 @@ fun AlbumDetailScreen(
                         playerViewModel.playPause()
                     }
                 }
-                val albumMenuActions = rememberSongCollectionMenuActions(
+                val baseMenuActions = rememberSongCollectionMenuActions(
                     onAddToPlaylist = { showAlbumPlaylistSheet = true },
                     onPlayNext = { if (songs.isNotEmpty()) playerViewModel.addSelectedAsNext(songs) },
                     onAddToQueue = { if (songs.isNotEmpty()) playerViewModel.addSelectedToQueue(songs) }
                 )
+                // "To listen" sits in the same + menu; the label says which way it will go.
+                val isToListen = album.id in toListenIds
+                val toListenLabel = stringResource(
+                    if (isToListen) R.string.to_listen_remove else R.string.to_listen_add
+                )
+                val albumMenuActions = remember(baseMenuActions, isToListen, toListenLabel, album.id) {
+                    (baseMenuActions + DetailHeroMenuAction(
+                        label = toListenLabel,
+                        icon = if (isToListen) Icons.Rounded.BookmarkRemove else Icons.Rounded.BookmarkAdd,
+                        onClick = { toListenViewModel.toggle(album.id) }
+                    )).toImmutableList()
+                }
 
                 val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                 val minTopBarHeight = 64.dp + statusBarHeight

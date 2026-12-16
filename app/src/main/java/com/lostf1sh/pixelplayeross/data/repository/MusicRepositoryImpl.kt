@@ -216,10 +216,11 @@ class MusicRepositoryImpl @Inject constructor(
     ): Flow<PagingData<Album>> {
         return combine(
             userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
+            userPreferencesRepository.blockedDirectoriesFlow,
+            userPreferencesRepository.completeAlbumsOnlyFlow
+        ) { allowedDirs, blockedDirs, completeOnly ->
+            Triple(allowedDirs, blockedDirs, completeOnly)
+        }.flatMapLatest { (allowedDirs, blockedDirs, completeOnly) ->
             flow {
                 val (allowedParentDirs, applyDirectoryFilter) =
                     computeAllowedDirs(allowedDirs, blockedDirs)
@@ -232,7 +233,8 @@ class MusicRepositoryImpl @Inject constructor(
                                 applyDirectoryFilter = applyDirectoryFilter,
                                 filterMode = storageFilter.toFilterMode(),
                                 sortOrder = sortOption.storageKey,
-                                minTracks = minTracks
+                                minTracks = minTracks,
+                                completeOnly = completeOnly
                             )
                         }
                     ).flow
@@ -367,6 +369,7 @@ class MusicRepositoryImpl @Inject constructor(
             sortOrder = sortOption.storageKey,
             filterMode = storageFilter.toFilterMode(),
             minTracks = minTracks,
+            completeOnly = userPreferencesRepository.completeAlbumsOnlyFlow.first(),
             limit = limit,
             offset = offset
         ).map { it.toAlbum() }
@@ -440,12 +443,13 @@ class MusicRepositoryImpl @Inject constructor(
     override fun getAlbums(storageFilter: StorageFilter, minTracks: Int): Flow<List<Album>> {
         return combine(
             userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
+            userPreferencesRepository.blockedDirectoriesFlow,
+            userPreferencesRepository.completeAlbumsOnlyFlow
+        ) { allowedDirs, blockedDirs, completeOnly ->
+            Triple(allowedDirs, blockedDirs, completeOnly)
+        }.flatMapLatest { (allowedDirs, blockedDirs, completeOnly) ->
             val (allowedParentDirs, applyFilter) = computeAllowedDirs(allowedDirs, blockedDirs)
-            musicDao.getAlbums(allowedParentDirs, applyFilter, storageFilter.toFilterMode(), minTracks)
+            musicDao.getAlbums(allowedParentDirs, applyFilter, storageFilter.toFilterMode(), minTracks, completeOnly)
                 .map { entities -> entities.map { it.toAlbum() } }
                 .distinctUntilChanged()
         }.conflate().flowOn(Dispatchers.IO)
@@ -855,6 +859,7 @@ class MusicRepositoryImpl @Inject constructor(
             sortOrder = SortOption.AlbumTitleAZ.storageKey,
             filterMode = storageFilter.toFilterMode(),
             minTracks = minTracks,
+            completeOnly = userPreferencesRepository.completeAlbumsOnlyFlow.first(),
             limit = Int.MAX_VALUE,
             offset = 0
         ).map { it.toAlbum() }

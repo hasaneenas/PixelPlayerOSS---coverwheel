@@ -1,5 +1,11 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.ToListenViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
+import com.lostf1sh.pixelplayeross.ui.theme.ChromeNightColors
+import com.lostf1sh.pixelplayeross.ui.theme.MichromaFamily
 import com.lostf1sh.pixelplayeross.presentation.navigation.LocalMusicLinks
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -107,8 +113,12 @@ private val Backdrop = Color(0xFF0B0B0C)
 fun CoverFlowScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
+    toListenViewModel: ToListenViewModel = hiltViewModel(),
 ) {
     val albums by playerViewModel.albumsFlow.collectAsStateWithLifecycle()
+    val toListenAlbums by toListenViewModel.albums.collectAsStateWithLifecycle()
+    val toListenIds by toListenViewModel.albumIds.collectAsStateWithLifecycle()
+    var showToListen by rememberSaveable { mutableStateOf(false) }
     val playingAlbumId by remember(playerViewModel.stablePlayerState) {
         playerViewModel.stablePlayerState.map { it.currentSong?.albumId }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)
@@ -126,8 +136,8 @@ fun CoverFlowScreen(
         CrateMood.entries.associateWith { mood -> crate.count { mood.matches(it.genre) } }
     }
 
-    // Shelf order: artist, then year, then title.
-    val shelf = remember(albums) {
+    // Shelf order: artist, then year, then title. The To listen shelf keeps newest-tagged first.
+    val libraryShelf = remember(albums) {
         albums.sortedWith(
             compareBy<Album>(
                 { (it.albumArtist?.takeIf(String::isNotBlank) ?: it.artist).lowercase() },
@@ -137,10 +147,16 @@ fun CoverFlowScreen(
         )
     }
 
+    val shelf = if (showToListen) toListenAlbums else libraryShelf
+
     val flowState = rememberCoverFlowState()
+    // A new shelf starts at its first record (the follow effect then finds the playing one).
+    LaunchedEffect(showToListen) { flowState.snapToIndex(0) }
     val scope = rememberCoroutineScope()
     var openAlbumId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val openAlbum = remember(openAlbumId, shelf) { shelf.firstOrNull { it.id == openAlbumId } }
+    val openAlbum = remember(openAlbumId, libraryShelf, toListenAlbums) {
+        libraryShelf.firstOrNull { it.id == openAlbumId } ?: toListenAlbums.firstOrNull { it.id == openAlbumId }
+    }
 
     BackHandler(enabled = openAlbum != null) { openAlbumId = null }
 
@@ -304,11 +320,22 @@ fun CoverFlowScreen(
                 }
             }
 
+            ShelfTabs(
+                showToListen = showToListen,
+                toListenCount = toListenIds.size,
+                enabled = !digging,
+                onSelect = { showToListen = it }
+            )
+
             if (shelf.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = stringResource(R.string.coverflow_empty),
-                        color = Color.White.copy(alpha = 0.6f)
+                        text = stringResource(
+                            if (showToListen) R.string.to_listen_empty else R.string.coverflow_empty
+                        ),
+                        color = Color.White.copy(alpha = 0.6f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 40.dp)
                     )
                 }
             } else {
@@ -388,6 +415,8 @@ fun CoverFlowScreen(
                     album = album,
                     isThisAlbumPlaying = playingAlbumId == album.id && isPlaying,
                     isThisAlbumLoaded = playingAlbumId == album.id,
+                    isToListen = album.id in toListenIds,
+                    onToggleToListen = { toListenViewModel.toggle(album.id) },
                     bottomInset = bottomInset,
                     onDismiss = { openAlbumId = null },
                     onPlay = { playerViewModel.playAlbum(album) },
@@ -499,6 +528,8 @@ private fun OpenAlbumOverlay(
     album: Album,
     isThisAlbumPlaying: Boolean,
     isThisAlbumLoaded: Boolean,
+    isToListen: Boolean,
+    onToggleToListen: () -> Unit,
     bottomInset: androidx.compose.ui.unit.Dp,
     onDismiss: () -> Unit,
     onPlay: () -> Unit,
@@ -622,8 +653,65 @@ private fun OpenAlbumOverlay(
                     Spacer(Modifier.size(6.dp))
                     Text(stringResource(R.string.coverflow_open_album))
                 }
+                IconButton(onClick = onToggleToListen) {
+                    Icon(
+                        if (isToListen) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                        contentDescription = stringResource(
+                            if (isToListen) R.string.to_listen_remove else R.string.to_listen_add
+                        ),
+                        tint = if (isToListen) ChromeNightColors.Accent else Color.White
+                    )
+                }
             }
             Spacer(Modifier.weight(1.2f))
         }
+    }
+}
+
+/** ALL / TO LISTEN switch under the title: spaced Michroma labels, aqua bar under the current one. */
+@Composable
+private fun ShelfTabs(
+    showToListen: Boolean,
+    toListenCount: Int,
+    enabled: Boolean,
+    onSelect: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        ShelfTab(stringResource(R.string.coverflow_shelf_all), !showToListen, enabled) { onSelect(false) }
+        ShelfTab(
+            if (toListenCount > 0) stringResource(R.string.coverflow_shelf_to_listen_count, toListenCount)
+            else stringResource(R.string.coverflow_shelf_to_listen),
+            showToListen,
+            enabled
+        ) { onSelect(true) }
+    }
+}
+
+@Composable
+private fun ShelfTab(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            fontFamily = MichromaFamily,
+            fontSize = 11.sp,
+            letterSpacing = 2.2.sp,
+            color = if (selected) Color.White else Color.White.copy(alpha = 0.45f)
+        )
+        Spacer(Modifier.height(5.dp))
+        Box(
+            Modifier
+                .size(width = 18.dp, height = 2.dp)
+                .background(if (selected) ChromeNightColors.Accent else Color.Transparent)
+        )
     }
 }

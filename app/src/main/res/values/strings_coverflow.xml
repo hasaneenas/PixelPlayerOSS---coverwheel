@@ -77,4 +77,13 @@
     <string name="chrome_albums_label">ALBUMS</string>
     <string name="chrome_see_all">See all</string>
     <string name="chrome_show_less">Show less</string>
+    <string name="to_listen_title">To listen</string>
+    <string name="to_listen_add">Add to To listen</string>
+    <string name="to_listen_remove">Remove from To listen</string>
+    <string name="to_listen_empty">Nothing to listen to yet. Tap the bookmark on a record, or use Add to To listen in an album\'s + menu.</string>
+    <string name="coverflow_shelf_all">ALL</string>
+    <string name="coverflow_shelf_to_listen">TO LISTEN</string>
+    <string name="coverflow_shelf_to_listen_count">TO LISTEN · %1$d</string>
+    <string name="setcat_complete_albums_only">Complete albums only</string>
+    <string name="setcat_complete_albums_only_desc">Hide albums with gaps in their track numbers, like a single stray song. Search still finds them.</string>
 </resources>

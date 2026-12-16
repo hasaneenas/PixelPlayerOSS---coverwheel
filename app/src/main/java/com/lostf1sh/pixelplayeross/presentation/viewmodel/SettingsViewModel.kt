@@ -133,6 +133,7 @@ data class SettingsUiState(
     val collageAutoRotate: Boolean = false,
     val minSongDuration: Int = 10000,
     val minTracksPerAlbum: Int = 1,
+    val completeAlbumsOnly: Boolean = true,
     val groupLocalAlbumsByTitle: Boolean = false,
     val minTracksPerArtist: Int = 1,
     val replayGainEnabled: Boolean = false,
@@ -534,6 +535,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.minTracksPerAlbumFlow.collect { minTracks ->
                 _uiState.update { it.copy(minTracksPerAlbum = minTracks) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.completeAlbumsOnlyFlow.collect { enabled ->
+                _uiState.update { it.copy(completeAlbumsOnly = enabled) }
             }
         }
 
@@ -993,6 +1000,12 @@ class SettingsViewModel @Inject constructor(
             if (durationMs == _uiState.value.minSongDuration) return@launch
             userPreferencesRepository.setMinSongDuration(durationMs)
             syncManager.fullSync(deepScan = false)
+        }
+    }
+
+    fun setCompleteAlbumsOnly(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setCompleteAlbumsOnly(enabled)
         }
     }
 

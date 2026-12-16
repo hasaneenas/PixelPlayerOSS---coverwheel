@@ -288,6 +288,7 @@ constructor(
         val MIN_SONG_DURATION = intPreferencesKey("min_song_duration_ms")
 
         val MIN_TRACKS_PER_ALBUM = intPreferencesKey("min_tracks_per_album")
+        val COMPLETE_ALBUMS_ONLY = booleanPreferencesKey("complete_albums_only")
         val MIN_TRACKS_PER_ARTIST = intPreferencesKey("min_tracks_per_artist")
 
         val REPLAYGAIN_ENABLED = booleanPreferencesKey("replaygain_enabled")
@@ -952,6 +953,18 @@ constructor(
     suspend fun setMinTracksPerAlbum(minTracks: Int) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.MIN_TRACKS_PER_ALBUM] = minTracks
+        }
+    }
+
+    /** Hide albums whose track numbers have gaps (e.g. one stray song from an album). On by default. */
+    val completeAlbumsOnlyFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.COMPLETE_ALBUMS_ONLY] ?: true
+        }.distinctUntilChanged()
+
+    suspend fun setCompleteAlbumsOnly(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.COMPLETE_ALBUMS_ONLY] = enabled
         }
     }
 

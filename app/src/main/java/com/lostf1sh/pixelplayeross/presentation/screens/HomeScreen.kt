@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.ToListenViewModel
+import com.lostf1sh.pixelplayeross.presentation.components.ToListenShelf
 import com.lostf1sh.pixelplayeross.ui.theme.withInterfaceFont
 
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
@@ -152,8 +154,10 @@ fun HomeScreen(
     playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
     streamingLoginViewModel: StreamingProviderLoginViewModel = hiltViewModel(),
+    toListenViewModel: ToListenViewModel = hiltViewModel(),
     onOpenSidebar: () -> Unit
 ) {
+    val toListenAlbums by toListenViewModel.albums.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val isBenchmarkMode = remember {
         (context as? android.app.Activity)?.intent?.getBooleanExtra("is_benchmark", false) ?: false
@@ -406,6 +410,20 @@ fun HomeScreen(
                         },
                         modifier = Modifier.padding(top = 8.dp)
                     )
+                }
+                if (toListenAlbums.isNotEmpty()) {
+                    item(
+                        key = "to_listen_shelf",
+                        contentType = "to_listen_shelf"
+                    ) {
+                        ToListenShelf(
+                            albums = toListenAlbums,
+                            onOpenAlbum = { album ->
+                                navController.navigateSafely(Screen.AlbumDetail.createRoute(album.id))
+                            },
+                            modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
+                        )
+                    }
                 }
                 if (yourMixSongs.isEmpty() && !shouldShowYourMixLoadingPlaceholder) {
                     item(

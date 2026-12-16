@@ -1111,6 +1111,8 @@ interface MusicDao {
         limit: Int
     ): List<SongLyricSearchRow>
 
+    // completeOnly: keep albums numbered 1..N with no gaps, either straight through or per disc;
+    // unnumbered albums need 2+ songs. A trailing missing track can't be detected (no total stored).
     @Query("""
         SELECT
             albums.id AS id,
@@ -1146,15 +1148,39 @@ interface MusicDao {
             albums.date_added,
             albums.year
         HAVING COUNT(songs.id) >= :minTracks
+        AND (
+            :completeOnly = 0
+            OR (
+                SELECT CASE
+                    WHEN MIN(numbered.track_number) < 1 THEN COUNT(*) >= 2
+                    ELSE MIN(numbered.track_number) = 1
+                        AND COUNT(DISTINCT numbered.track_number) = MAX(numbered.track_number)
+                        AND COUNT(DISTINCT numbered.track_number) = COUNT(*)
+                END
+                FROM songs AS numbered
+                WHERE numbered.album_id = albums.id
+            )
+            OR NOT EXISTS (
+                SELECT 1
+                FROM songs AS disc_songs
+                WHERE disc_songs.album_id = albums.id
+                GROUP BY COALESCE(disc_songs.disc_number, 1)
+                HAVING MIN(disc_songs.track_number) != 1
+                    OR COUNT(DISTINCT disc_songs.track_number) != MAX(disc_songs.track_number)
+            )
+        )
         ORDER BY albums.title ASC
     """)
     fun getAlbums(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
         filterMode: Int,
-        minTracks: Int
+        minTracks: Int,
+        completeOnly: Boolean
     ): Flow<List<AlbumEntity>>
 
+    // completeOnly: keep albums numbered 1..N with no gaps, either straight through or per disc;
+    // unnumbered albums need 2+ songs. A trailing missing track can't be detected (no total stored).
     @Query("""
         SELECT
             albums.id AS id,
@@ -1190,6 +1216,27 @@ interface MusicDao {
             albums.date_added,
             albums.year
         HAVING COUNT(songs.id) >= :minTracks
+        AND (
+            :completeOnly = 0
+            OR (
+                SELECT CASE
+                    WHEN MIN(numbered.track_number) < 1 THEN COUNT(*) >= 2
+                    ELSE MIN(numbered.track_number) = 1
+                        AND COUNT(DISTINCT numbered.track_number) = MAX(numbered.track_number)
+                        AND COUNT(DISTINCT numbered.track_number) = COUNT(*)
+                END
+                FROM songs AS numbered
+                WHERE numbered.album_id = albums.id
+            )
+            OR NOT EXISTS (
+                SELECT 1
+                FROM songs AS disc_songs
+                WHERE disc_songs.album_id = albums.id
+                GROUP BY COALESCE(disc_songs.disc_number, 1)
+                HAVING MIN(disc_songs.track_number) != 1
+                    OR COUNT(DISTINCT disc_songs.track_number) != MAX(disc_songs.track_number)
+            )
+        )
         ORDER BY
             CASE WHEN :sortOrder = 'album_title_az' THEN albums.title END COLLATE NOCASE ASC,
             CASE WHEN :sortOrder = 'album_title_za' THEN albums.title END COLLATE NOCASE DESC,
@@ -1209,9 +1256,12 @@ interface MusicDao {
         applyDirectoryFilter: Boolean,
         filterMode: Int,
         sortOrder: String,
-        minTracks: Int
+        minTracks: Int,
+        completeOnly: Boolean
     ): PagingSource<Int, AlbumEntity>
 
+    // completeOnly: keep albums numbered 1..N with no gaps, either straight through or per disc;
+    // unnumbered albums need 2+ songs. A trailing missing track can't be detected (no total stored).
     @Query("""
         SELECT
             albums.id AS id,
@@ -1247,6 +1297,27 @@ interface MusicDao {
             albums.date_added,
             albums.year
         HAVING COUNT(songs.id) >= :minTracks
+        AND (
+            :completeOnly = 0
+            OR (
+                SELECT CASE
+                    WHEN MIN(numbered.track_number) < 1 THEN COUNT(*) >= 2
+                    ELSE MIN(numbered.track_number) = 1
+                        AND COUNT(DISTINCT numbered.track_number) = MAX(numbered.track_number)
+                        AND COUNT(DISTINCT numbered.track_number) = COUNT(*)
+                END
+                FROM songs AS numbered
+                WHERE numbered.album_id = albums.id
+            )
+            OR NOT EXISTS (
+                SELECT 1
+                FROM songs AS disc_songs
+                WHERE disc_songs.album_id = albums.id
+                GROUP BY COALESCE(disc_songs.disc_number, 1)
+                HAVING MIN(disc_songs.track_number) != 1
+                    OR COUNT(DISTINCT disc_songs.track_number) != MAX(disc_songs.track_number)
+            )
+        )
         ORDER BY
             CASE WHEN :sortOrder = 'album_title_az' THEN albums.title END COLLATE NOCASE ASC,
             CASE WHEN :sortOrder = 'album_title_za' THEN albums.title END COLLATE NOCASE DESC,
@@ -1268,6 +1339,7 @@ interface MusicDao {
         filterMode: Int,
         sortOrder: String,
         minTracks: Int,
+        completeOnly: Boolean,
         limit: Int,
         offset: Int
     ): List<AlbumEntity>

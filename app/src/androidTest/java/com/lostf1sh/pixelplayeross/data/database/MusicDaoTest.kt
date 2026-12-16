@@ -203,7 +203,7 @@ class MusicDaoTest {
         )
         musicDao.insertMusicData(songs, albums, artists)
         
-        val retrievedAlbums = musicDao.getAlbums(emptyList(), false, 0, 1).first()
+        val retrievedAlbums = musicDao.getAlbums(emptyList(), false, 0, 1, false).first()
         
         assertEquals(1, retrievedAlbums.size)
         assertEquals("Album X", retrievedAlbums[0].title)
